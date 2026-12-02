@@ -18,6 +18,8 @@
    TYPE Archivo wide 800 + Archivo
    LAYOUT one column on phone; on laptop radar left, trips right */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1722);--card:light-dark(#f2f5f8,#14222f);--ink:light-dark(#0e1c27,#e8eff5);--mute:light-dark(#566573,#93a4b3);--line:light-dark(#d9e0e6,#243545);--rain:light-dark(#1769d6,#3aa0ff);--wind:light-dark(#c4500b,#ff8a3d);--dry:light-dark(#21813a,#4cc46b);--warn:light-dark(#b42318,#ff6b5e)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));padding-bottom:max(32px,env(safe-area-inset-bottom,0px))}
