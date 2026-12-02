@@ -3,327 +3,648 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0c1722">
+<meta name="theme-color" content="#ededed" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ride weather">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1722'/%3E%3Cpath d='M14 40c0-9 7-15 15-15 2-6 8-9 13-9 8 0 13 6 13 13 0 6-4 11-11 11z' fill='%23e6eef5'/%3E%3Cpath d='M22 46l-3 8M33 46l-3 8M44 46l-3 8' stroke='%233aa0ff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23151515'/%3E%3Cpath d='M14 40c0-9 7-15 15-15 2-6 8-9 13-9 8 0 13 6 13 13 0 6-4 11-11 11z' fill='%23ededed'/%3E%3Cpath d='M22 46l-3 8M33 46l-3 8M44 46l-3 8' stroke='%23f05a14' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 <title>Ride weather</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday, read in 5 seconds on a phone before leaving
-   IDEA a station departure board for your own rides: each trip a row with its verdict
-   PICTURE rain bars per 5 minutes, radar for the next 2h, drawn large; per trip a strip with ride phases
-   COLOUR night blue ground, rain blue, wind orange, dry green
-   TYPE Archivo wide 800 + Archivo
-   LAYOUT one column on phone; on laptop radar left, trips right */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1722);--card:light-dark(#f2f5f8,#14222f);--ink:light-dark(#0e1c27,#e8eff5);--mute:light-dark(#566573,#93a4b3);--line:light-dark(#d9e0e6,#243545);--rain:light-dark(#1769d6,#3aa0ff);--wind:light-dark(#c4500b,#ff8a3d);--dry:light-dark(#21813a,#4cc46b);--warn:light-dark(#b42318,#ff6b5e)}
+   IDEA a plain weather app: white cards on grey, one orange accent; rain is the only colour, as a heat scale
+   PICTURE live radar map recoloured yellow→red→purple, then per-ride rain strips in the same scale
+   COLOUR grey #ededed ground, white cards, near-black ink, accent #f05a14
+   TYPE Archivo wide 800 for numbers and titles + Archivo
+   LAYOUT one column with a bottom tab bar on phone; same column centred on a laptop */
+:root{color-scheme:light dark;--bg:light-dark(#ededed,#0f0f0f);--card:light-dark(#ffffff,#1b1b1b);--ink:light-dark(#151515,#f0f0f0);--mute:light-dark(#6e6e6e,#9a9a9a);--line:light-dark(#e0e0e0,#2c2c2c);--chip:light-dark(#f2f2f2,#262626);--acc:#f05a14}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));padding-bottom:max(32px,env(safe-area-inset-bottom,0px))}
-header{display:flex;align-items:end;justify-content:space-between;gap:12px;padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-bottom:12px;flex-wrap:wrap}
-h1{font-size:clamp(28px,6vw,40px);font-weight:800;font-stretch:118%;letter-spacing:-.02em;line-height:1.05;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+main{max-width:620px;margin:0 auto}
+header{display:flex;align-items:end;justify-content:space-between;gap:12px;padding-top:calc(env(safe-area-inset-top,0px) + 18px);padding-bottom:12px;flex-wrap:wrap}
+h1{font-size:clamp(28px,7vw,38px);font-weight:800;font-stretch:115%;letter-spacing:-.02em;line-height:1.05;margin:0}
 .upd{color:var(--mute);font-size:14px;display:flex;gap:10px;align-items:center}
-button{font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+button{font:inherit;font-size:14px;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
 button:active{transform:translateY(1px)}
-.wrap{display:grid;gap:20px;max-width:1240px}
-@media(min-width:960px){.wrap{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}.now{position:sticky;top:16px}}
-.panel{background:var(--card);border-radius:16px;padding:18px}
-.now h2,.trip h2{margin:0;font-size:15px;font-weight:600;color:var(--mute)}
-.big{font-size:clamp(24px,5.4vw,32px);font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.1;margin:6px 0 14px}
-.bars{display:flex;align-items:flex-end;gap:2px;height:150px;border-bottom:1px solid var(--line);position:relative}
-.bars i{flex:1;background:var(--rain);border-radius:3px 3px 0 0;min-height:0}
-.bars i.m{opacity:.55}
+button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;padding:10px 20px}
+.stack{display:grid;gap:14px}
+.panel{background:var(--card);border-radius:18px;padding:18px}
+.panel h2{margin:0;font-size:15px;font-weight:600;color:var(--mute)}
+.big{font-size:clamp(24px,6vw,30px);font-weight:800;font-stretch:110%;letter-spacing:-.02em;line-height:1.1;margin:4px 0 12px}
+.map{position:relative;border-radius:12px;overflow:hidden;background:var(--chip);aspect-ratio:4/3}
+.map canvas{position:absolute;inset:0;width:100%;height:100%}
+.mapbtns{position:absolute;right:8px;top:8px;display:grid;gap:6px}
+.mapbtns button{width:40px;padding:0;font-size:20px;line-height:1;background:var(--card)}
+.maptime{position:absolute;left:8px;top:8px;background:var(--card);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600}
+.attr{position:absolute;right:6px;bottom:4px;font-size:10px;color:#555;background:#fffc;padding:0 4px;border-radius:4px}
+.play{display:flex;gap:10px;align-items:center;margin-top:10px}
+.play input{flex:1;accent-color:var(--acc);height:40px}
+.legend{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend .g{flex:1;height:8px;border-radius:4px}
+.bars{display:flex;align-items:flex-end;gap:2px;height:84px;border-bottom:1px solid var(--line);position:relative}
+.bars i{flex:1;border-radius:3px 3px 0 0}
 .bars i.dry{background:var(--line);height:3px!important;border-radius:2px}
+.bars i.m{opacity:.6}
 .bars i.past{opacity:.3}
 .nowline{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.7}
 .ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:4px;font-variant-numeric:tabular-nums}
-.scale{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:12px}
-.scale b{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--rain);margin-right:5px;vertical-align:-1px}
-.scale b.m{opacity:.55}
-.trips{display:grid;gap:16px}
-.trip .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
-.trip .when{font-size:20px;font-weight:800;font-stretch:112%;letter-spacing:-.01em}
-.tag{font-size:13px;color:var(--mute);white-space:nowrap}
-.verdict{font-size:18px;line-height:1.4;margin:8px 0 14px;font-weight:500}
-.verdict .w{color:var(--rain);font-weight:700}
-.verdict .d{color:var(--dry);font-weight:700}
-.verdict .x{color:var(--wind);font-weight:700}
-.verdict .r{color:var(--warn);font-weight:700}
-.strip .bars{height:70px}
 .phases{display:flex;gap:2px;margin-top:3px}
-.phases span{height:6px;border-radius:3px}
-.ph-before,.ph-after{background:var(--line)}
-.ph-ride{background:var(--wind)}
-.ph-in{background:var(--mute);opacity:.6}
-.cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.phases span{height:6px;border-radius:3px;background:var(--line)}
+.phases .ph-ride{background:var(--ink)}
+.phases .ph-in{background:var(--mute);opacity:.5}
+.trip .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.trip .when{font-size:20px;font-weight:800;font-stretch:110%;letter-spacing:-.01em;line-height:1.2}
+.tag{font-size:13px;color:var(--mute)}
+.verdict{font-size:18px;line-height:1.45;margin:8px 0 14px}
+.rn{font-weight:700;white-space:nowrap}
+.rn::before{content:"";display:inline-block;width:.62em;height:.62em;border-radius:50%;background:var(--h,var(--line));margin-right:.3em;vertical-align:.02em;box-shadow:0 0 0 1px #0002}
+.verdict b{font-weight:700}
+.cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:14px}
 .cell{border-top:2px solid var(--line);padding-top:8px}
-.cell.ride{border-color:var(--wind)}
+.cell.ride{border-color:var(--ink)}
 .cell h3{margin:0;font-size:14px;font-weight:600;color:var(--mute)}
-.cell .t{white-space:nowrap}
 .cell p{margin:2px 0 0;font-size:15px;line-height:1.4}
-.cell .n{font-size:22px;font-weight:800;font-stretch:110%;white-space:nowrap}
-.kit{margin-top:12px;font-size:14px;color:var(--mute)}
-.kit b{color:var(--ink);font-weight:600}
-.err{color:var(--warn);font-size:14px;margin:8px 0 0}
+.cell .n{font-size:24px;font-weight:800;font-stretch:110%;white-space:nowrap}
+.kit{margin:12px 0 0;font-size:14px;color:var(--mute)}
+.kit b{color:var(--ink)}
+.alts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.alts span{font-size:14px;background:var(--chip);border-radius:10px;padding:6px 10px;white-space:nowrap}
+.alts span.best{outline:2px solid var(--ink)}
+.err{color:var(--acc);font-size:14px;margin:8px 0 0}
 .empty{color:var(--mute)}
-footer{max-width:1240px;margin-top:24px;font-size:13px;color:var(--mute)}
-footer a{color:inherit}
+.field{display:grid;gap:6px;position:relative}
+.field label{font-size:14px;font-weight:600;color:var(--mute)}
+.field input{font:inherit;font-size:16px;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:11px 14px;width:100%}
+.field input:focus{outline:2px solid var(--ink);outline-offset:1px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:36px;padding:4px 12px}
+.results{position:absolute;left:0;right:0;top:100%;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-top:4px;box-shadow:0 8px 24px #0002;overflow:hidden}
+.results button{display:block;width:100%;text-align:left;border:0;border-radius:0;background:none;border-bottom:1px solid var(--line);font-size:15px}
+.results button:last-child{border-bottom:0}
+.chosen{font-size:15px;font-weight:600}
+.now{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:center}
+.now .temp{font-size:64px;font-weight:800;font-stretch:110%;letter-spacing:-.03em;line-height:1}
+.now .side p{margin:0;font-size:15px}
+.now .side .c{font-size:18px;font-weight:700}
+.rows{display:grid;margin-top:8px}
+.row{display:grid;grid-template-columns:3.2em 28px 4.6em minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.row .t{font-weight:600}
+.row .tp{font-weight:700;font-size:17px;line-height:1.1}
+.row .tp small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.row .rr{font-size:14px}
+.row .rr small{color:var(--mute)}
+.row .wd{font-size:14px;text-align:right;white-space:nowrap}
+.row .wd small{color:var(--mute)}
+.days .row{grid-template-columns:3.4em 28px 5.6em minmax(0,1fr) auto}
+.ico{width:28px;height:28px;color:var(--mute)}
+.arrow{width:14px;height:14px;vertical-align:-2px;margin-right:3px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs a{flex:1;max-width:200px;display:grid;justify-items:center;gap:2px;padding:10px 0 8px;color:var(--mute);text-decoration:none;font-size:13px;font-weight:600}
+nav.tabs a svg{width:24px;height:24px}
+nav.tabs a[aria-current=page]{color:var(--ink)}
+nav.tabs a[aria-current=page] svg{color:var(--acc)}
+footer{font-size:13px;color:var(--mute);margin-top:18px}
 @media(prefers-reduced-motion:no-preference){.bars i{transition:height .4s}}
 </style>
 </head>
 <body>
+<main>
 <header>
-  <h1>Ride weather</h1>
+  <h1 id="title">My rides</h1>
   <div class="upd"><span id="upd">Loading…</span><button id="refresh" type="button">Refresh</button></div>
 </header>
-<div class="wrap">
-  <section class="now panel" aria-labelledby="nowh">
-    <h2 id="nowh">Rain at home, next 2 hours · radar</h2>
+
+<section id="v-rides" class="stack">
+  <div class="panel">
+    <h2>Rain radar around you</h2>
     <p class="big" id="nowtxt">Loading…</p>
-    <div class="bars" id="nowbars" aria-hidden="true"></div>
+    <div class="map" id="map"><canvas id="mapc"></canvas><span class="maptime" id="maptime">…</span>
+      <div class="mapbtns"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div>
+      <span class="attr">© OpenStreetMap · radar KNMI</span></div>
+    <div class="play"><button type="button" id="playbtn" aria-pressed="false">Play last hour</button><input type="range" id="frame" min="0" max="12" value="12" aria-label="Radar time"></div>
+    <div class="legend"><span>drizzle</span><span class="g" id="lg"></span><span>downpour</span></div>
+    <h2 style="margin-top:18px">At home, next 2 hours</h2>
+    <div class="bars" id="nowbars" aria-hidden="true" style="margin-top:8px"></div>
     <div class="ticks" id="nowticks"></div>
-    <div class="scale"><span><b></b>radar (5 min)</span><span><b class="m"></b>forecast (15 min)</span><span>bar height = how hard it rains</span></div>
     <p class="err" id="err" hidden></p>
-  </section>
-  <section class="trips" id="trips" aria-label="Upcoming rides"><p class="empty">Loading forecast…</p></section>
-</div>
-<footer>Rain: Buienradar radar for the next 2 hours, then the KNMI Harmonie model (2.5 km, 15-minute steps) via Open-Meteo. Timing beyond about 36 hours is rough. Updates every 5 minutes while open.</footer>
+  </div>
+  <div class="stack" id="trips"><p class="empty">Loading forecast…</p></div>
+  <footer>Rain: Buienradar radar for the next 2 hours, then the KNMI Harmonie model (15-minute steps) via Open-Meteo. Timing beyond about 36 hours is rough. Updates every 5 minutes while open.</footer>
+</section>
+
+<section id="v-forecast" class="stack" hidden>
+  <div class="panel stack">
+    <div class="field"><label for="fq">Place, address or postcode</label><input id="fq" type="search" autocomplete="off" placeholder="e.g. Delft, 2511 or Rotterdam Centraal"><div class="results" id="fqr" hidden></div></div>
+    <div class="chips" id="fchips"></div>
+  </div>
+  <div id="fout" class="stack"><p class="empty">Pick a place.</p></div>
+</section>
+
+<section id="v-trip" class="stack" hidden>
+  <div class="panel stack">
+    <div class="field"><label for="tfrom">From</label><input id="tfrom" type="search" autocomplete="off" placeholder="Place, address or postcode"><div class="results" id="tfromr" hidden></div></div>
+    <div class="chips" id="tfromc"></div>
+    <div class="field"><label for="tto">To</label><input id="tto" type="search" autocomplete="off" placeholder="Place, address or postcode"><div class="results" id="ttor" hidden></div></div>
+    <div class="chips" id="ttoc"></div>
+    <div class="field"><label for="tleave">Leave</label>
+      <div class="chips" id="tleavec"></div>
+      <input id="tleave" type="time" aria-label="Leave at time"></div>
+    <div><button type="button" class="primary" id="tgo">Check ride</button></div>
+  </div>
+  <div id="tout" class="stack"></div>
+</section>
+</main>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="#rides" data-v="rides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h6l2 8M10 8L8 5H6M14 8l-3 8h7"/></svg>My rides</a>
+  <a href="#forecast" data-v="forecast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 18a5 5 0 1 1 1.6-9.7A6 6 0 0 1 20 11a3.5 3.5 0 0 1-1 7z"/></svg>Forecast</a>
+  <a href="#trip" data-v="trip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg>Trip</a>
+</nav>
+
 <script>
 {
-// ---------- settings ----------
-// Points are rounded to about 1 km; the radar and model grids are coarser than that.
-const P = {home:{lat:52.09,lon:4.33}, station:{lat:52.08,lon:4.32}, gym:{lat:52.09,lon:4.35}};
+// ================= settings =================
+// Points rounded to about 1 km; radar and model grids are coarser than that.
+const P = {home:{name:'Home', lat:52.09, lon:4.33}, station:{name:'Den Haag Centraal', lat:52.08, lon:4.32}, gym:{name:'Sporthal', lat:52.09, lon:4.35}};
 // Route shape: metres ridden in each of 16 compass directions (0 = north, 22.5° steps), outbound.
 const ROUTE = {
   station:{min:10, seg:[0,0,0,0,0,0,828,362,14,83,476,299,5,0,191,0]},
   gym:{min:12, seg:[0,0,358,1082,6,16,648,559,54,7,127,0,0,0,14,0]}
 };
-// Weekly plan. day: 0 Sun … 6 Sat. Times are when you need to be there / leave.
+// Weekly plan. day: 0 Sun … 6 Sat.
 const PLAN = [
-  {days:[1,2,3,4,5], kind:'commute', name:'Ride to Den Haag Centraal', start:'06:30', end:'08:30', route:'station'},
-  {days:[2], kind:'training', name:'Badminton', start:'20:30', end:'23:00', route:'gym'},
-  {days:[4], kind:'training', name:'Badminton', start:'19:15', end:'23:00', route:'gym'}
+  {days:[1,2,3,4,5], kind:'window', name:'Ride to Den Haag Centraal', start:'06:30', end:'08:30', route:'station', to:'station'},
+  {days:[2], kind:'event', name:'Badminton', start:'20:30', end:'23:00', route:'gym', to:'gym'},
+  {days:[4], kind:'event', name:'Badminton', start:'19:15', end:'23:00', route:'gym', to:'gym'}
 ];
 const SHOW = 4;
-// ---------- helpers ----------
+
+// ================= helpers =================
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const M5 = 300000, M15 = 900000;
+const M5 = 300000, M15 = 900000, H = 3600e3;
 const fl5 = t => Math.floor(t / M5) * M5;
 const hm = t => new Date(t).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
 const dayName = t => new Date(t).toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'});
 const at = (day, s) => { const [h, m] = s.split(':').map(Number); const d = new Date(day); d.setHours(h, m, 0, 0); return d.getTime(); };
 const parseLocal = s => { const [d, t] = s.split('T'); const [y, mo, da] = d.split('-').map(Number); const [h, mi] = t.split(':').map(Number); return new Date(y, mo - 1, da, h, mi).getTime(); };
+const r2 = x => Math.round(x * 100) / 100;
+const inNL = p => p.lat > 50.6 && p.lat < 53.7 && p.lon > 3.2 && p.lon < 7.3;
+const store = {get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }};
+async function jget(u, tries = 2){
+  const r = await fetch(u);
+  if (r.status === 429 && tries > 1){ await new Promise(ok => setTimeout(ok, 1500)); return jget(u, tries - 1); }
+  if (!r.ok) throw new Error(r.status); return r.json(); }
+const imgSrc = u => window.__img ? window.__img(u) : u;
 function rainWord(mm){ if (mm < 0.1) return 'dry'; if (mm < 0.5) return 'drizzle'; if (mm < 2) return 'light rain'; if (mm < 5) return 'rain'; if (mm < 10) return 'heavy rain'; return 'downpour'; }
 function windWord(k){ if (k < 12) return 'light wind'; if (k < 20) return 'breezy'; if (k < 29) return 'fresh wind'; if (k < 39) return 'strong wind'; if (k < 50) return 'very strong wind'; return 'gale'; }
+const DIRS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+const compass = d => DIRS[Math.round(d / 22.5) % 16];
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+// Heat scale for rain, by log10(mm/h)
+const HEAT = [[-1,[255,218,110]],[-0.3,[255,196,40]],[0,[255,163,26]],[0.3,[247,102,28]],[0.7,[224,36,47]],[1,[163,19,79]],[1.4,[90,14,75]]];
+function heatRGB(mm){ const l = Math.log10(Math.max(mm, 0.1)); if (l <= HEAT[0][0]) return HEAT[0][1];
+  for (let i = 1; i < HEAT.length; i++){ if (l <= HEAT[i][0]){ const [a, ca] = HEAT[i - 1], [b, cb] = HEAT[i]; const f = (l - a) / (b - a); return ca.map((v, k) => Math.round(v + (cb[k] - v) * f)); } }
+  return HEAT[HEAT.length - 1][1]; }
+const heat = mm => 'rgb(' + heatRGB(mm).join(',') + ')';
 const barH = mm => mm < 0.1 ? 0 : Math.max(10, Math.min(100, (Math.log10(mm) + 1.2) / 2.2 * 100));
-// ---------- data ----------
-let model = null, radar = {}, lastOk = 0;
-async function getModel(){
-  const names = Object.keys(P);
-  const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + names.map(n => P[n].lat).join(',') + '&longitude=' + names.map(n => P[n].lon).join(',') +
-    '&minutely_15=precipitation,temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,wind_direction_10m&models=knmi_seamless&past_days=1&forecast_days=3&timezone=Europe%2FAmsterdam';
-  const r = await fetch(u); if (!r.ok) throw new Error('forecast ' + r.status);
-  const j = await r.json(); const out = {};
-  names.forEach((n, i) => { const m = j[i].minutely_15; const idx = new Map(); m.time.forEach((s, k) => idx.set(parseLocal(s), k)); out[n] = {m, idx, end: parseLocal(m.time[m.time.length - 1])}; });
-  return out;
+const rainTag = (txt, mm) => '<span class="rn" style="--h:' + (mm >= 0.1 ? heat(mm) : 'var(--line)') + '">' + esc(txt) + '</span>';
+const bar = (mm, src, past) => mm < 0.1 ? '<i class="dry"></i>' : '<i class="' + (src === 'r' ? '' : 'm') + (past ? ' past' : '') + '" style="height:' + barH(mm).toFixed(0) + '%;background:' + heat(mm) + '"></i>';
+$('lg').style.background = 'linear-gradient(90deg,' + [0.1, 0.5, 1, 2, 5, 10, 25].map(heat).join(',') + ')';
+const arrowSvg = dir => '<svg class="arrow" viewBox="0 0 16 16" style="transform:rotate(' + (dir + 180) + 'deg)"><path d="M8 1l5 13-5-3-5 3z" fill="currentColor"/></svg>';
+function icon(code){
+  const cloud = '<path d="M8 22a6 6 0 1 1 1.9-11.7A7.5 7.5 0 0 1 24 13a4.5 4.5 0 0 1-.5 9z" fill="currentColor" opacity=".55"/>';
+  const sun = '<circle cx="16" cy="16" r="6" fill="#f5a623"/><g stroke="#f5a623" stroke-width="2" stroke-linecap="round"><path d="M16 3v3M16 26v3M3 16h3M26 16h3M6.8 6.8l2.1 2.1M23.1 23.1l2.1 2.1M6.8 25.2l2.1-2.1M23.1 8.9l2.1-2.1"/></g>';
+  const drops = c => '<g stroke="' + c + '" stroke-width="2.4" stroke-linecap="round"><path d="M11 25l-1.5 4M17 25l-1.5 4M23 25l-1.5 4"/></g>';
+  let s;
+  if (code <= 1) s = sun;
+  else if (code === 2) s = '<g transform="translate(5,-4) scale(.7)">' + sun + '</g>' + cloud;
+  else if (code === 3) s = cloud;
+  else if (code === 45 || code === 48) s = '<g stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".6"><path d="M5 11h22M3 16h22M7 21h22"/></g>';
+  else if (code >= 51 && code <= 57) s = cloud + drops(heat(0.3));
+  else if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) s = cloud + drops(heat(2));
+  else if ((code >= 71 && code <= 77) || code === 85 || code === 86) s = cloud + '<g fill="currentColor"><circle cx="11" cy="27" r="1.6"/><circle cx="17" cy="28" r="1.6"/><circle cx="23" cy="27" r="1.6"/></g>';
+  else if (code >= 95) s = cloud + '<path d="M17 21l-4 6h4l-2 5 6-7h-4l2-4z" fill="#f5a623"/>';
+  else s = cloud;
+  return '<svg class="ico" viewBox="0 0 32 32" aria-hidden="true">' + s + '</svg>';
 }
-async function getRadar(n){
-  const r = await fetch('https://gpsgadget.buienradar.nl/data/raintext?lat=' + P[n].lat + '&lon=' + P[n].lon);
+function codeWord(c){ if (c <= 1) return 'Clear'; if (c === 2) return 'Partly cloudy'; if (c === 3) return 'Cloudy'; if (c === 45 || c === 48) return 'Fog'; if (c <= 57) return 'Drizzle'; if (c <= 67) return 'Rain'; if (c <= 77) return 'Snow'; if (c <= 82) return 'Showers'; if (c <= 86) return 'Snow showers'; return 'Thunderstorm'; }
+
+// ================= weather data =================
+const OMV = 'precipitation,temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,wind_direction_10m';
+async function getModel(pts){
+  const nl = pts.every(inNL);
+  const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + pts.map(p => r2(p.lat)).join(',') + '&longitude=' + pts.map(p => r2(p.lon)).join(',') +
+    '&minutely_15=' + OMV + (nl ? '&models=knmi_seamless' : '') + '&past_days=1&forecast_days=3&timezone=Europe%2FAmsterdam';
+  let j = await jget(u); if (!Array.isArray(j)) j = [j];
+  return j.map(x => { const m = x.minutely_15; const idx = new Map(); m.time.forEach((s, k) => idx.set(parseLocal(s), k)); return {m, idx, end: parseLocal(m.time[m.time.length - 1])}; });
+}
+async function getRadar(p){
+  if (!inNL(p)) return null;
+  const r = await fetch('https://gpsgadget.buienradar.nl/data/raintext?lat=' + r2(p.lat) + '&lon=' + r2(p.lon));
   if (!r.ok) throw new Error('radar ' + r.status);
   const txt = await r.text(); const map = new Map(); const now = Date.now(); let lastT = null;
   txt.trim().split(/\r?\n/).forEach(line => {
     const [v, t] = line.split('|'); if (!t) return;
     const [h, m] = t.trim().split(':').map(Number); const d = new Date(now); d.setHours(h, m, 0, 0); let ts = d.getTime();
-    if (lastT === null && ts < now - 3 * 3600e3) ts += 864e5; // list starts just after midnight
+    if (lastT === null && ts < now - 3 * H) ts += 864e5;
     if (lastT !== null && ts < lastT) ts += 864e5;
     lastT = ts; const val = Number(v);
     map.set(fl5(ts), val > 0 ? Math.pow(10, (val - 109) / 32) : 0);
   });
   return map;
 }
-// mm/h at time t for a point. Model precipitation is the 15 min ending at the stamp.
-function rainAt(n, t){
-  const rd = radar[n]; const k = fl5(t);
-  if (rd && rd.has(k)) return {mm: rd.get(k), src: 'r'};
-  const mdl = model && model[n]; if (!mdl) return {mm: 0, src: 'x'};
-  const key = Math.ceil((t + 1) / M15) * M15; const i = mdl.idx.get(key);
-  return i == null ? {mm: 0, src: 'x'} : {mm: mdl.m.precipitation[i] * 4, src: 'm'};
+// A place: rain (mm/h) and weather at any time, radar first then model.
+function makePlace(series, radar){
+  return {
+    end: series.end,
+    rain(t){
+      let k = fl5(t); if (radar && !radar.has(k) && radar.has(k + M5) && !radar.has(k - M5)) k += M5; // radar list starts at the next 5 min
+      if (radar && radar.has(k)) return {mm: radar.get(k), src: 'r'};
+      const i = series.idx.get(Math.ceil((t + 1) / M15) * M15); // model value = 15 min ending at stamp
+      return i == null ? {mm: 0, src: 'x'} : {mm: Math.max(0, series.m.precipitation[i] * 4), src: 'm'};
+    },
+    wx(t){
+      const i = series.idx.get(Math.round(t / M15) * M15); if (i == null) return null; const m = series.m;
+      return {t: m.temperature_2m[i], app: m.apparent_temperature[i], ws: m.wind_speed_10m[i], gust: m.wind_gusts_10m[i], dir: m.wind_direction_10m[i]};
+    }
+  };
 }
-function wx(n, t){
-  const mdl = model[n]; const i = mdl.idx.get(Math.round(t / M15) * M15); if (i == null) return null;
-  const m = mdl.m; return {t: m.temperature_2m[i], app: m.apparent_temperature[i], ws: m.wind_speed_10m[i], gust: m.wind_gusts_10m[i], dir: m.wind_direction_10m[i]};
+async function loadPlaces(pts){
+  const [m, ...rs] = await Promise.allSettled([getModel(pts), ...pts.map(getRadar)]);
+  if (m.status !== 'fulfilled') throw new Error('Forecast could not load');
+  const radarFail = rs.some(r => r.status !== 'fulfilled');
+  return {places: m.value.map((s, i) => makePlace(s, rs[i].status === 'fulfilled' ? rs[i].value : null)), radarFail};
 }
-// Headwind component (km/h, + = against you) averaged over the route.
-function headwind(route, back, ws, dir){
-  const seg = ROUTE[route].seg; let s = 0, L = 0;
+function headwind(seg, back, ws, dir){
+  let s = 0, L = 0;
   seg.forEach((len, i) => { const h = i * 22.5 + (back ? 180 : 0); s += len * ws * Math.cos((dir - h) * Math.PI / 180); L += len; });
-  return s / L;
+  return L ? s / L : 0;
 }
-// Wind chill with your riding speed (~15 km/h) added to the wind against you.
-function feelsOnBike(T, hw){
-  const V = Math.max(5, 15 + hw);
-  if (T > 10) return T;
-  return 13.12 + 0.6215 * T - 11.37 * Math.pow(V, 0.16) + 0.3965 * T * Math.pow(V, 0.16);
+function feelsOnBike(T, hw){ const V = Math.max(5, 15 + hw); if (T > 10) return T; return 13.12 + 0.6215 * T - 11.37 * Math.pow(V, 0.16) + 0.3965 * T * Math.pow(V, 0.16); }
+function rainOver(places, a, b){
+  let max = 0, first = null, last = null;
+  for (let t = fl5(a); t < b; t += M5){
+    const mm = Math.max(...places.map(p => p.rain(t).mm));
+    if (mm >= 0.1){ if (first === null) first = t; last = t + M5; }
+    max = Math.max(max, mm);
+  }
+  return {max, first, last};
 }
-// ---------- trips ----------
+function wetRoad(place, t0){
+  let sum = 0, recent = 0;
+  for (let t = t0 - 3 * H; t < t0; t += M5){ const mm = place.rain(t).mm; sum += mm / 12; if (t > t0 - H) recent = Math.max(recent, mm); }
+  return {wet: sum >= 0.3 || recent >= 0.1, mm: sum};
+}
+
+// ================= trip card (shared by My rides and Trip) =================
+function rideInfo(seg, back, a, b, pl){
+  const rain = rainOver(pl, a, b); const w = pl.map(p => p.wx((a + b) / 2)).find(Boolean);
+  const hw = headwind(seg, back, w.ws, w.dir); return {rain, w, hw, feel: feelsOnBike(w.t, hw), a, b};
+}
+const windDir = hw => hw > 6 ? 'headwind' : hw < -6 ? 'tailwind' : 'side wind';
+function rainPhrase(r){
+  if (r.rain.max < 0.1) return rainTag('dry', 0);
+  const span = r.rain.first > r.a || r.rain.last < r.b ? ' ' + hm(r.rain.first) + '–' + hm(r.rain.last) : '';
+  return rainTag(rainWord(r.rain.max) + span, r.rain.max);
+}
+function bestDepartures(t){
+  const ok = [];
+  for (let d = t.go[0]; d + t.ride <= t.go[1]; d += M5) ok.push({d, dry: rainOver([t.from, t.to], d, d + t.ride).max < 0.1});
+  const runs = []; let cur = null;
+  ok.forEach(o => { if (o.dry){ if (!cur){ cur = {a: o.d, b: o.d}; runs.push(cur); } else cur.b = o.d; } else cur = null; });
+  return {all: ok.every(o => o.dry), none: !ok.some(o => o.dry), runs};
+}
+// t: {title, kind:'window'|'event'|'oneway', s, e, go:[a,b], back, ride(ms), from, to, mid, seg, startLabel, endLabel}
+function renderTrip(t){
+  const now = Date.now(); const pl = [t.from, t.mid, t.to].filter(Boolean);
+  const go = rideInfo(t.seg, false, t.go[0], t.go[1], pl);
+  const back = t.back ? rideInfo(t.seg, true, t.back[0], t.back[1], pl) : null;
+  const road = wetRoad(t.from, t.go[0]); const w0 = t.from.wx(t.go[0]); const icy = road.wet && w0 && w0.t <= 1;
+  const v = [road.wet ? rainTag('Road wet', 0.3) : '<b>Road dry</b>'];
+  if (icy) v.push('<b>risk of slippery patches</b>');
+  let best = null;
+  if (t.kind === 'window'){
+    best = bestDepartures(t);
+    if (best.all) v.push(rainTag('dry ride', 0) + ' any time ' + t.startLabel + '–' + t.endLabel);
+    else if (best.none) v.push(rainPhrase(go) + ' the whole window');
+    else { const r0 = best.runs.slice().sort((a, b) => (b.b - b.a) - (a.b - a.a))[0]; v.push(rainPhrase(go) + ', dry if you leave ' + (r0.a === r0.b ? 'at ' + hm(r0.a) : hm(r0.a) + '–' + hm(r0.b))); }
+  } else v.push((t.kind === 'event' ? 'ride there ' : 'ride ') + rainPhrase(go));
+  v.push('<b>' + esc(windWord(go.w.ws)) + ', ' + windDir(go.hw) + ' ' + Math.round(go.w.ws) + ' km/h</b>' + (go.w.gust >= 40 ? ', gusts ' + Math.round(go.w.gust) : ''));
+  let during = null;
+  if (t.kind === 'event'){
+    during = rainOver([t.to], t.s, t.e);
+    if (during.max >= 0.1) v.push(rainTag(rainWord(during.max) + ' during training', during.max));
+    const clearing = during.max >= 0.1 && back.rain.max < 0.1;
+    v.push((clearing ? '<b>clears</b>, ' : '') + 'ride home ' + rainPhrase(back) + (Math.abs(back.hw) > 6 ? ', ' + windDir(back.hw) : ''));
+    v.push('feels <b>' + Math.round(back.feel) + '°C</b> on the bike home');
+  } else v.push('feels <b>' + Math.round(go.feel) + '°C</b> on the bike');
+  // strip
+  const endT = t.back ? t.back[1] : t.go[1];
+  const sA = fl5(t.go[0] - H), sB = endT + 30 * 60000;
+  const phase = x => x < t.go[0] ? 'before' : x < t.go[1] ? 'ride' : (t.back && x < t.back[0]) ? 'in' : (t.back && x < t.back[1]) ? 'ride' : 'after';
+  let bars = '', ph = [], cur = null, nowPos = null, n = 0;
+  for (let x = sA; x < sB; x += M5, n++){
+    let mm = 0, src = 'm'; pl.forEach((p, i) => { const r = p.rain(x); if (r.mm > mm) mm = r.mm; if (i === 0) src = r.src; });
+    bars += bar(mm, src, x + M5 < now);
+    const p = phase(x); if (!cur || cur.p !== p){ cur = {p, n: 0}; ph.push(cur); } cur.n++;
+    if (now >= x && now < x + M5) nowPos = n;
+  }
+  const nowLine = nowPos !== null ? '<span class="nowline" style="left:' + (nowPos / n * 100).toFixed(1) + '%"></span>' : '';
+  const ticks = [sA, (sA + sB) / 2, sB - M5].map(x => '<span>' + hm(fl5(x)) + '</span>').join('');
+  const cell = (cls, title, when, body) => '<div class="cell ' + cls + '"><h3>' + esc(title) + (when ? ' · ' + when : '') + '</h3>' + body + '</div>';
+  const rideCell = (title, r) => cell('ride', title, hm(r.a) + '–' + hm(r.b), '<p class="n">' + Math.round(r.feel) + '°C</p><p>feels on the bike (air ' + Math.round(r.w.t) + '°)</p><p>' + rainPhrase(r) + '</p><p>' + esc(windDir(r.hw)) + ' ' + Math.round(r.w.ws) + ', gusts ' + Math.round(r.w.gust) + ' km/h</p>');
+  let cells = cell('', 'Before', 'last 3 h', '<p class="n">' + (road.wet ? 'Wet' : 'Dry') + '</p><p>' + road.mm.toFixed(1) + ' mm fell' + (icy ? ', near freezing' : '') + '</p>');
+  if (t.kind === 'window'){
+    cells += rideCell('Ride window', go);
+    if (best && !best.all && !best.none) cells += cell('', 'Dry departures', '', '<p>' + best.runs.map(r => r.a === r.b ? hm(r.a) : hm(r.a) + '–' + hm(r.b)).join(', ') + '</p>');
+  } else if (t.kind === 'event'){
+    const wi = t.to.wx((t.s + t.e) / 2);
+    cells += rideCell('Ride there', go);
+    cells += cell('', 'Training', t.startLabel + '–' + t.endLabel, '<p class="n">' + (during.max < 0.1 ? 'Dry' : esc(cap(rainWord(during.max)))) + '</p><p>' + (during.max < 0.1 ? 'no rain outside' : 'outside ' + hm(during.first) + '–' + hm(during.last)) + '</p><p>' + esc(windWord(wi.ws)) + ' ' + Math.round(wi.ws) + ' km/h</p>');
+    cells += rideCell('Ride home', back);
+  } else {
+    cells += rideCell('Ride', go);
+    const arr = rainOver([t.to], t.go[1], t.go[1] + 30 * 60000);
+    cells += cell('', 'After you arrive', '30 min', '<p class="n">' + (arr.max < 0.1 ? 'Dry' : esc(cap(rainWord(arr.max)))) + '</p><p>' + (arr.max < 0.1 ? 'at ' + esc(t.toName || 'destination') : 'from ' + hm(arr.first)) + '</p>');
+  }
+  const k = []; const rides = back ? [go, back] : [go]; const minFeel = Math.min(...rides.map(r => r.feel));
+  if (rides.some(r => r.rain.max >= 0.1)) k.push('rain jacket'); if (rides.some(r => r.rain.max >= 2)) k.push('rain trousers');
+  if (minFeel <= 4) k.push(minFeel <= -2 ? 'warm gloves and hat' : 'gloves');
+  if (rides.some(r => r.w.gust >= 50)) k.push('careful with gusts on open stretches');
+  let alts = '';
+  if (t.kind === 'oneway'){
+    const opts = []; for (let i = 0; i <= 8; i++){ const d = t.go[0] + i * M15; const r = rainOver(pl, d, d + t.ride); opts.push({d, mm: r.max}); }
+    const min = Math.min(...opts.map(o => o.mm));
+    alts = '<h3 class="tag" style="margin:14px 0 0">Leave later?</h3><div class="alts">' + opts.map(o => '<span class="' + (o.mm === min && min < opts[0].mm ? 'best' : '') + '">' + hm(o.d) + ' ' + rainTag(rainWord(o.mm), o.mm) + '</span>').join('') + '</div>';
+  }
+  const hrs = (t.go[0] - now) / H;
+  const tag = hrs < 1 / 60 ? 'now' : hrs < 1 ? 'in ' + Math.round(hrs * 60) + ' min' : 'in ' + Math.round(hrs) + ' h' + (hrs >= 36 ? ' · rough timing' : '');
+  const src = hrs < 2 ? 'radar' : '15-min forecast';
+  return '<article class="trip panel"><div class="top"><span class="when">' + esc(t.title) + '</span><span class="tag">' + esc(t.sub) + ' · ' + tag + ' · ' + src + '</span></div>' +
+    '<p class="verdict">' + v.join(' · ') + '</p>' +
+    '<div class="bars">' + bars + nowLine + '</div>' +
+    '<div class="phases">' + ph.map(x => '<span class="ph-' + x.p + '" style="flex:' + x.n + '"></span>').join('') + '</div>' +
+    '<div class="ticks">' + ticks + '</div>' +
+    '<div class="cells">' + cells + '</div>' + alts +
+    (k.length ? '<p class="kit">Bring: <b>' + esc(k.join(' · ')) + '</b></p>' : '') + '</article>';
+}
+
+// ================= My rides =================
+let R = null, lastOk = 0;
 function upcoming(){
-  const now = Date.now(); const horizon = Math.min(...Object.values(model).map(x => x.end)); const list = [];
+  const now = Date.now(); const horizon = Math.min(...Object.values(R).map(x => x.end)); const list = [];
   for (let dd = 0; dd < 4; dd++){
     const day = new Date(); day.setDate(day.getDate() + dd);
     PLAN.forEach(p => {
       if (!p.days.includes(day.getDay())) return;
       const s = at(day, p.start), e = at(day, p.end), ride = ROUTE[p.route].min * 60000;
-      const t = p.kind === 'commute'
-        ? {p, s, e, go: [s, e], back: null}
-        : {p, s, e, go: [s - ride - 5 * 60000, s - 5 * 60000], back: [e + 5 * 60000, e + 5 * 60000 + ride]};
+      const base = {title: dayName(s) + ' · ' + p.name, sub: p.start + '–' + p.end, kind: p.kind, s, e, ride, from: R.home, to: R[p.to], seg: ROUTE[p.route].seg, startLabel: p.start, endLabel: p.end};
+      const t = p.kind === 'window' ? {...base, go: [s, e]} : {...base, go: [s - ride - 5 * 60000, s - 5 * 60000], back: [e + 5 * 60000, e + 5 * 60000 + ride]};
       const last = t.back ? t.back[1] : e;
       if (last > now && t.go[0] < horizon) list.push(t);
     });
   }
   return list.sort((a, b) => a.s - b.s).slice(0, SHOW);
 }
-function rainOver(points, a, b){
-  let max = 0, first = null, last = null, srcR = false;
-  for (let t = fl5(a); t < b; t += M5){
-    const mm = Math.max(...points.map(n => rainAt(n, t).mm)); if (rainAt(points[0], t).src === 'r') srcR = true;
-    if (mm >= 0.1){ if (first === null) first = t; last = t + M5; }
-    max = Math.max(max, mm);
-  }
-  return {max, first, last, srcR};
-}
-function wetRoad(t0){
-  let sum = 0, recent = 0;
-  for (let t = t0 - 3 * 3600e3; t < t0; t += M5){ const mm = rainAt('home', t).mm; sum += mm / 12; if (t > t0 - 3600e3) recent = Math.max(recent, mm); }
-  return {wet: sum >= 0.3 || recent >= 0.1, mm: sum};
-}
-function rideInfo(route, back, a, b, from, to){
-  const pts = [from, to]; const rain = rainOver(pts, a, b); const w = wx(from, (a + b) / 2) || wx(to, (a + b) / 2);
-  const hw = headwind(route, back, w.ws, w.dir); const feel = feelsOnBike(w.t, hw);
-  return {rain, w, hw, feel, a, b};
-}
-function windPhrase(r){
-  const dirW = r.hw > 6 ? 'headwind' : r.hw < -6 ? 'tailwind' : 'side wind';
-  return {txt: windWord(r.w.ws) + ', ' + dirW, strong: r.w.ws >= 29 || r.w.gust >= 50};
-}
-function rainPhrase(r){
-  if (r.rain.max < 0.1) return {txt: 'dry', cls: 'd'};
-  const span = r.rain.first > r.a || r.rain.last < r.b ? ' ' + hm(r.rain.first) + '–' + hm(r.rain.last) : '';
-  return {txt: rainWord(r.rain.max) + span, cls: 'w'};
-}
-// Best departure inside a commute window: longest dry stretch that fits the ride.
-function bestDepartures(t){
-  const ride = ROUTE[t.p.route].min * 60000; const ok = [];
-  for (let d = t.go[0]; d + ride <= t.go[1]; d += M5){ ok.push({d, dry: rainOver(['home', 'station'], d, d + ride).max < 0.1}); }
-  const runs = []; let cur = null;
-  ok.forEach(o => { if (o.dry){ if (!cur){ cur = {a: o.d, b: o.d}; runs.push(cur); } else cur.b = o.d; } else cur = null; });
-  return {all: ok.every(o => o.dry), none: !ok.some(o => o.dry), runs};
-}
-function renderTrip(t){
-  const now = Date.now(); const comm = t.p.kind === 'commute';
-  const from = 'home', to = comm ? 'station' : 'gym';
-  const go = rideInfo(t.p.route, false, t.go[0], t.go[1], from, to);
-  const back = t.back ? rideInfo(t.p.route, true, t.back[0], t.back[1], to, from) : null;
-  const road = wetRoad(t.go[0]);
-  const w0 = wx(from, t.go[0]);
-  const icy = road.wet && w0 && w0.t <= 1;
-  const v = [];
-  v.push(road.wet ? '<span class="w">Road wet</span>' : '<span class="d">Road dry</span>');
-  if (icy) v.push('<span class="r">risk of slippery patches</span>');
-  let best = null;
-  if (comm){
-    best = bestDepartures(t); const rp = rainPhrase(go);
-    if (best.all) v.push('<span class="d">dry ride</span> any time ' + t.p.start + '–' + t.p.end);
-    else if (best.none) v.push('<span class="w">' + esc(rp.txt) + '</span> the whole window');
-    else { const r0 = best.runs.sort((a, b) => (b.b - b.a) - (a.b - a.a))[0]; v.push('<span class="w">' + esc(rp.txt) + '</span>, dry if you leave ' + (r0.a === r0.b ? 'at ' + hm(r0.a) : hm(r0.a) + '–' + hm(r0.b))); }
-  } else {
-    const rp = rainPhrase(go); v.push('ride there <span class="' + rp.cls + '">' + esc(rp.txt) + '</span>');
-  }
-  const wp = windPhrase(go); v.push('<span class="x">' + esc(wp.txt) + ' ' + Math.round(go.w.ws) + ' km/h</span>' + (go.w.gust >= 40 ? ', gusts ' + Math.round(go.w.gust) : ''));
-  if (!comm){
-    const during = rainOver([to], t.s, t.e);
-    if (during.max >= 0.1) v.push(rainWord(during.max) + ' during training');
-    const rb = rainPhrase(back);
-    const clearing = during.max >= 0.1 && back.rain.max < 0.1;
-    v.push((clearing ? '<span class="d">clears</span>, ' : '') + 'ride home <span class="' + rb.cls + '">' + esc(rb.txt) + '</span>' + (Math.abs(back.hw) > 6 ? ', ' + (back.hw > 0 ? 'headwind' : 'tailwind') : ''));
-    v.push('feels <b>' + Math.round(back.feel) + '°C</b> on the bike home');
-  } else v.push('feels <b>' + Math.round(go.feel) + '°C</b> on the bike');
-  // strip
-  const sA = fl5(t.go[0] - 60 * 60000), sB = (t.back ? t.back[1] : t.go[1]) + 30 * 60000;
-  const phase = x => x < t.go[0] ? 'before' : x < t.go[1] ? 'ride' : (t.back && x < t.back[0]) ? 'in' : (t.back && x < t.back[1]) ? 'ride' : 'after';
-  let bars = '', ph = [], cur = null, nowPos = null; let n = 0;
-  for (let x = sA; x < sB; x += M5, n++){
-    const a = rainAt(from, x), b = rainAt(to, x); const mm = Math.max(a.mm, b.mm); const src = a.src;
-    bars += mm < 0.1 ? '<i class="dry"></i>' : '<i class="' + (src === 'r' ? '' : 'm') + (x + M5 < now ? ' past' : '') + '" style="height:' + barH(mm).toFixed(0) + '%"></i>';
-    const p = phase(x); if (!cur || cur.p !== p){ cur = {p, n: 0}; ph.push(cur); } cur.n++;
-    if (now >= x && now < x + M5) nowPos = n;
-  }
-  const total = n;
-  const nowLine = nowPos !== null ? '<span class="nowline" style="left:' + (nowPos / total * 100).toFixed(1) + '%"></span>' : '';
-  const ticks = [sA, (sA + sB) / 2, sB - M5].map(x => '<span>' + hm(fl5(x)) + '</span>').join('');
-  const cell = (cls, title, when, rd, extra) => '<div class="cell ' + cls + '"><h3>' + title + ' <span class="t">' + when + '</span></h3>' + rd + (extra || '') + '</div>';
-  const rideCell = (title, r) => { const rp = rainPhrase(r); const wp2 = windPhrase(r);
-    return cell('ride', title, hm(r.a) + '–' + hm(r.b), '<p class="n">' + Math.round(r.feel) + '°C</p><p>feels on the bike (air ' + Math.round(r.w.t) + '°)</p><p>' + esc(rp.txt) + '</p><p>' + esc(wp2.txt) + ' ' + Math.round(r.w.ws) + ', gusts ' + Math.round(r.w.gust) + ' km/h</p>'); };
-  let cells = cell('', 'Before', 'last 3 h', '<p class="n">' + (road.wet ? 'Wet' : 'Dry') + '</p><p>' + road.mm.toFixed(1) + ' mm fell on your street' + (icy ? ', near freezing' : '') + '</p>');
-  if (comm){
-    cells += rideCell('Ride window', go);
-    if (best && !best.all && !best.none) cells += cell('', 'Dry departures', '', '<p>' + best.runs.map(r => r.a === r.b ? hm(r.a) : hm(r.a) + '–' + hm(r.b)).join(', ') + '</p>');
-  } else {
-    const during = rainOver([to], t.s, t.e); const wi = wx(to, (t.s + t.e) / 2);
-    cells += rideCell('Ride there', go);
-    cells += cell('', 'Training', t.p.start + '–' + t.p.end, '<p class="n">' + (during.max < 0.1 ? 'Dry' : esc(rainWord(during.max))) + '</p><p>' + (during.max < 0.1 ? 'no rain outside' : 'outside ' + hm(during.first) + '–' + hm(during.last)) + '</p><p>' + esc(windWord(wi.ws)) + ' ' + Math.round(wi.ws) + ' km/h</p>');
-    cells += rideCell('Ride home', back);
-  }
-  const k = []; const rides = back ? [go, back] : [go]; const minFeel = Math.min(...rides.map(r => r.feel));
-  if (rides.some(r => r.rain.max >= 0.1)) k.push('rain jacket'); if (minFeel <= 4) k.push(minFeel <= -2 ? 'warm gloves and hat' : 'gloves');
-  if (rides.some(r => r.w.gust >= 50)) k.push('careful with gusts on open stretches'); if (rides.some(r => r.rain.max >= 2)) k.push('rain trousers');
-  const hrs = (t.go[0] - now) / 3600e3;
-  const tag = hrs < 0 ? 'now' : hrs < 1 ? 'in ' + Math.round(hrs * 60) + ' min' : hrs < 36 ? 'in ' + Math.round(hrs) + ' h' : 'in ' + Math.round(hrs) + ' h · rough timing';
-  const src = hrs < 2 ? 'radar' : '15-min forecast';
-  return '<article class="trip panel"><div class="top"><span class="when">' + esc(dayName(t.s)) + ' · ' + esc(t.p.name) + '</span><span class="tag">' + t.p.start + '–' + t.p.end + ' · ' + tag + ' · ' + src + '</span></div>' +
-    '<p class="verdict">' + v.join(' · ') + '</p>' +
-    '<div class="strip"><div class="bars">' + bars + nowLine + '</div>' +
-    '<div class="phases">' + ph.map(x => '<span class="ph-' + x.p + '" style="flex:' + x.n + '"></span>').join('') + '</div>' +
-    '<div class="ticks">' + ticks + '</div></div>' +
-    '<div class="cells">' + cells + '</div>' +
-    (k.length ? '<p class="kit">Bring: <b>' + esc(k.join(' · ')) + '</b></p>' : '') + '</article>';
-}
 function renderNow(){
-  const now = Date.now(); const start = fl5(now); let html = ''; let wet = [];
-  for (let i = 0; i < 24; i++){ const x = start + i * M5; const r = rainAt('home', x); if (r.mm >= 0.1) wet.push(x);
-    html += r.mm < 0.1 ? '<i class="dry"></i>' : '<i class="' + (r.src === 'r' ? '' : 'm') + '" style="height:' + barH(r.mm).toFixed(0) + '%"></i>'; }
+  const now = Date.now(); const start = fl5(now); let html = '', wet = [];
+  for (let i = 0; i < 24; i++){ const x = start + i * M5; const r = R.home.rain(x); if (r.mm >= 0.1) wet.push(x); html += bar(r.mm, r.src, false); }
   $('nowbars').innerHTML = html;
   $('nowticks').innerHTML = [0, 6, 12, 18, 23].map(i => '<span>' + (i ? hm(start + i * M5) : 'now') + '</span>').join('');
-  const cur = rainAt('home', now).mm; let txt;
-  if (!wet.length) txt = 'Dry for the next 2 hours';
-  else if (cur >= 0.1){ let stop = null; for (let i = 0; i < 24; i++){ if (rainAt('home', start + i * M5).mm < 0.1){ stop = start + i * M5; break; } }
-    txt = rainWord(cur).replace(/^./, c => c.toUpperCase()) + ' now, ' + (stop ? 'stops around ' + hm(stop) : 'for at least 2 hours'); }
-  else { let mx = 0; wet.forEach(x => mx = Math.max(mx, rainAt('home', x).mm)); txt = rainWord(mx).replace(/^./, c => c.toUpperCase()) + ' from ' + hm(wet[0]); }
+  const cur = R.home.rain(now).mm; let txt;
+  if (!wet.length) txt = 'Dry at home for the next 2 hours';
+  else if (cur >= 0.1){ let stop = null; for (let i = 0; i < 24; i++){ if (R.home.rain(start + i * M5).mm < 0.1){ stop = start + i * M5; break; } }
+    txt = cap(rainWord(cur)) + ' now, ' + (stop ? 'stops around ' + hm(stop) : 'for at least 2 hours'); }
+  else { let mx = 0; wet.forEach(x => mx = Math.max(mx, R.home.rain(x).mm)); txt = cap(rainWord(mx)) + ' from ' + hm(wet[0]); }
   $('nowtxt').textContent = txt;
 }
-function render(){
-  if (!model) return; renderNow();
-  const list = upcoming();
-  $('trips').innerHTML = list.length ? list.map(renderTrip).join('') : '<p class="empty">No rides in the next 3 days.</p>';
-  $('upd').textContent = 'Updated ' + hm(lastOk);
-}
-async function load(){
+async function loadRides(){
   $('upd').textContent = 'Updating…'; const errs = [];
-  const [m, ...rs] = await Promise.allSettled([getModel(), ...Object.keys(P).map(getRadar)]);
-  if (m.status === 'fulfilled') model = m.value; else errs.push('Forecast could not load');
-  Object.keys(P).forEach((n, i) => { if (rs[i].status === 'fulfilled') radar[n] = rs[i].value; else errs.push('Radar could not load'); });
-  if (m.status === 'fulfilled') lastOk = Date.now();
-  $('err').hidden = !errs.length; $('err').textContent = [...new Set(errs)].join(' · ') + (errs.length ? '. Showing what is available.' : '');
-  try { render(); } catch (e) { $('err').hidden = false; $('err').textContent = 'Something went wrong: ' + e.message; }
-  if (!model) $('upd').textContent = 'Offline';
+  try {
+    const keys = ['home', 'station', 'gym']; const res = await loadPlaces(keys.map(k => P[k]));
+    R = {}; keys.forEach((k, i) => R[k] = res.places[i]); if (res.radarFail) errs.push('Radar could not load'); lastOk = Date.now();
+    renderNow(); const list = upcoming();
+    $('trips').innerHTML = list.length ? list.map(renderTrip).join('') : '<p class="empty">No rides in the next 3 days.</p>';
+    $('upd').textContent = 'Updated ' + hm(lastOk);
+  } catch (e){ errs.push(e.message); $('upd').textContent = 'Offline'; }
+  $('err').hidden = !errs.length; $('err').textContent = errs.join(' · ');
+  loadMap();
 }
-$('refresh').addEventListener('click', load);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastOk > 4 * 60000) load(); });
-setInterval(() => { if (!document.hidden) load(); }, 5 * 60000);
-load();
+
+// ================= radar map =================
+const VW = 512, VH = 384, RE = 6378137;
+const MAP = {z: 10, frames: [], i: 12, cache: new Map(), tiles: new Map(), timer: null, latest: null};
+const wpx = (lat, lon, z) => { const s = 256 * 2 ** z, r = lat * Math.PI / 180; return [(lon + 180) / 360 * s, (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * s]; };
+const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+function view(){ const [cx, cy] = wpx(P.home.lat, P.home.lon, MAP.z); return {x0: Math.round(cx - VW / 2), y0: Math.round(cy - VH / 2)}; }
+function bbox(){ const {x0, y0} = view(); const s = 256 * 2 ** MAP.z; const mx = px => Math.round(px / s * 2 * Math.PI * RE - Math.PI * RE); const my = py => Math.round(Math.PI * RE - py / s * 2 * Math.PI * RE);
+  return [mx(x0), my(y0 + VH), mx(x0 + VW), my(y0)].join(','); }
+function loadImg(u, cors){ return new Promise((ok, no) => { const im = new Image(); if (cors) im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = no; im.src = imgSrc(u); }); }
+function recolor(im){
+  const c = document.createElement('canvas'); c.width = VW; c.height = VH; const g = c.getContext('2d'); g.drawImage(im, 0, 0, VW, VH);
+  let d; try { d = g.getImageData(0, 0, VW, VH); } catch (e){ return c; }
+  const a = d.data;
+  for (let i = 0; i < a.length; i += 4){ if (!a[i + 3]) continue; const mm = Math.pow(10, a[i] / 255 * 3.1 - 1.15);
+    if (mm < 0.08){ a[i + 3] = 0; continue; } const [r, gg, b] = heatRGB(mm); a[i] = r; a[i + 1] = gg; a[i + 2] = b; a[i + 3] = 235; }
+  g.putImageData(d, 0, 0); return c;
+}
+// OpenStreetMap tiles, turned grey (dark grey at night) so only the rain has colour.
+function greyTile(im){
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  let d; try { d = g.getImageData(0, 0, 256, 256); } catch (e){ return im; }
+  const a = d.data, dark = isDark();
+  for (let i = 0; i < a.length; i += 4){ let v = 0.3 * a[i] + 0.59 * a[i + 1] + 0.11 * a[i + 2]; v = 255 - (255 - v) * 0.55; if (dark) v = 300 - v; a[i] = a[i + 1] = a[i + 2] = Math.max(0, Math.min(255, v)); }
+  g.putImageData(d, 0, 0); return c;
+}
+function tile(z, x, y){
+  const u = 'https://tile.openstreetmap.org/' + z + '/' + x + '/' + y + '.png'; const k = u + (isDark() ? '|d' : '');
+  if (!MAP.tiles.has(k)) MAP.tiles.set(k, loadImg(u, true).then(greyTile).catch(() => null));
+  return MAP.tiles.get(k);
+}
+function frameKey(t){ return MAP.z + '|' + t; }
+function frame(t){
+  const k = frameKey(t);
+  if (!MAP.cache.has(k)){
+    const iso = new Date(t).toISOString().replace('.000', '');
+    const u = 'https://geoservices.knmi.nl/adagucserver?dataset=RADAR&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=RAD_NL25_PCP_CM&STYLES=precip-gray/nearest&CRS=EPSG:3857&BBOX=' + bbox() + '&WIDTH=' + VW + '&HEIGHT=' + VH + '&FORMAT=image/png&TRANSPARENT=true&TIME=' + iso;
+    MAP.cache.set(k, loadImg(u, true).then(recolor).catch(() => null));
+  }
+  return MAP.cache.get(k);
+}
+async function drawMap(){
+  const cv = $('mapc'); const W = cv.clientWidth, Hh = cv.clientHeight; if (!W) return; const dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = W * dpr; cv.height = Hh * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const sc = W / VW; const {x0, y0} = view(); const z = MAP.z;
+  const tx0 = Math.floor(x0 / 256), tx1 = Math.floor((x0 + VW - 1) / 256), ty0 = Math.floor(y0 / 256), ty1 = Math.floor((y0 + VH - 1) / 256);
+  const jobs = []; for (let x = tx0; x <= tx1; x++) for (let y = ty0; y <= ty1; y++) jobs.push(tile(z, x, y).then(im => ({im, x, y})));
+  const t = MAP.frames[MAP.i]; const fr = t ? frame(t) : Promise.resolve(null);
+  const [tiles, rad] = await Promise.all([Promise.all(jobs), fr]);
+  if (t !== MAP.frames[MAP.i]) return; // a newer frame was requested
+  g.clearRect(0, 0, W, Hh);
+  tiles.forEach(o => { if (o.im) g.drawImage(o.im, (o.x * 256 - x0) * sc, (o.y * 256 - y0) * sc, 256 * sc + 0.5, 256 * sc + 0.5); });
+  if (rad) g.drawImage(rad, 0, 0, VW * sc, VH * sc);
+  const ink = getComputedStyle(document.body).color, bg = isDark() ? '#1b1b1b' : '#ffffff';
+  [['home', 'Home'], ['station', 'Centraal'], ['gym', 'Sporthal']].forEach(([k, lab], i) => {
+    if (i && MAP.z < 10) return;
+    const [px, py] = wpx(P[k].lat, P[k].lon, z); const X = (px - x0) * sc, Y = (py - y0) * sc;
+    g.beginPath(); g.arc(X, Y, i ? 4 : 6, 0, 7); g.fillStyle = ink; g.fill(); g.lineWidth = 2; g.strokeStyle = bg; g.stroke();
+    if (MAP.z >= 11 || i === 0){ g.font = '600 12px Archivo, system-ui'; g.lineWidth = 4; g.strokeStyle = bg; const dx = k === 'station' ? -8 : 8; g.textAlign = k === 'station' ? 'right' : 'left';
+      g.strokeText(lab, X + dx, Y + (k === 'gym' ? 14 : -6)); g.fillStyle = ink; g.fillText(lab, X + dx, Y + (k === 'gym' ? 14 : -6)); }
+  });
+  $('maptime').textContent = t ? hm(t) + (MAP.i === MAP.frames.length - 1 ? ' · latest radar' : '') : 'Radar unavailable';
+}
+async function loadMap(){
+  try {
+    const r = await fetch('https://geoservices.knmi.nl/adagucserver?dataset=RADAR&service=WMS&request=GetCapabilities');
+    const x = await r.text(); const m = /RAD_NL25_PCP_CM[\s\S]*?<Dimension name="time"[^>]*default="([^"]+)"/.exec(x);
+    const latest = m ? Date.parse(m[1]) : null;
+    if (latest && latest !== MAP.latest){ MAP.latest = latest; MAP.frames = []; for (let i = 12; i >= 0; i--) MAP.frames.push(latest - i * M5); MAP.i = 12; $('frame').value = 12; }
+  } catch (e){}
+  drawMap(); MAP.frames.forEach(frame);
+}
+$('frame').addEventListener('input', e => { MAP.i = +e.target.value; stopPlay(); drawMap(); });
+function stopPlay(){ clearInterval(MAP.timer); MAP.timer = null; $('playbtn').setAttribute('aria-pressed', 'false'); $('playbtn').textContent = 'Play last hour'; }
+$('playbtn').addEventListener('click', () => {
+  if (MAP.timer){ stopPlay(); return; }
+  $('playbtn').setAttribute('aria-pressed', 'true'); $('playbtn').textContent = 'Pause'; MAP.i = 0;
+  MAP.timer = setInterval(() => { MAP.i = (MAP.i + 1) % MAP.frames.length; $('frame').value = MAP.i; drawMap(); }, 450);
+  drawMap();
+});
+const zoom = d => { MAP.z = Math.max(8, Math.min(12, MAP.z + d)); drawMap(); MAP.frames.forEach(frame); };
+$('zin').addEventListener('click', () => zoom(1)); $('zout').addEventListener('click', () => zoom(-1));
+const mapRO = new ResizeObserver(() => drawMap()); mapRO.observe($('map'));
+
+// ================= place search =================
+const PRESETS = [P.home, P.station, P.gym];
+async function geocode(q){
+  const out = [];
+  const [a, b] = await Promise.allSettled([
+    jget('https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?q=' + encodeURIComponent(q) + '&rows=5&fl=weergavenaam,centroide_ll,type'),
+    jget('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(q) + '&count=5&language=en')]);
+  if (a.status === 'fulfilled') (a.value.response.docs || []).forEach(d => { const m = /POINT\(([-\d.]+) ([-\d.]+)\)/.exec(d.centroide_ll || ''); if (m) out.push({name: d.weergavenaam.replace(/^Gemeente /, ''), lat: +m[2], lon: +m[1]}); });
+  if (b.status === 'fulfilled' && b.value.results) b.value.results.filter(r => r.country_code !== 'NL').forEach(r => out.push({name: [r.name, r.admin1, r.country].filter(Boolean).join(', '), lat: r.latitude, lon: r.longitude}));
+  return out.slice(0, 8);
+}
+function searchBox(inp, list, chipsEl, onPick){
+  let timer = null, seq = 0, res = [];
+  const pick = p => { inp.value = p.name; list.hidden = true; onPick(p); };
+  chipsEl.innerHTML = PRESETS.map((p, i) => '<button type="button" data-i="' + i + '">' + esc(p.name) + '</button>').join('');
+  chipsEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) pick(PRESETS[+b.dataset.i]); });
+  inp.addEventListener('input', () => {
+    clearTimeout(timer); const q = inp.value.trim(); if (q.length < 2){ list.hidden = true; return; }
+    timer = setTimeout(async () => { const my = ++seq; list.hidden = false; list.innerHTML = '<button type="button" disabled>Searching…</button>';
+      try { res = await geocode(q); } catch (e){ res = []; }
+      if (my !== seq) return;
+      list.innerHTML = res.length ? res.map((r, i) => '<button type="button" data-i="' + i + '">' + esc(r.name) + '</button>').join('') : '<button type="button" disabled>No places found</button>'; }, 350);
+  });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter' && res[0] && !list.hidden){ e.preventDefault(); pick(res[0]); } if (e.key === 'Escape') list.hidden = true; });
+  list.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) pick(res[+b.dataset.i]); });
+  document.addEventListener('click', e => { if (!list.contains(e.target) && e.target !== inp) list.hidden = true; });
+}
+
+// ================= Forecast =================
+let FP = store.get('rw-fplace') || P.home;
+async function loadForecast(){
+  const p = FP; $('fq').value = p.name; $('fout').innerHTML = '<p class="empty">Loading ' + esc(p.name) + '…</p>'; $('upd').textContent = 'Updating…';
+  const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + r2(p.lat) + '&longitude=' + r2(p.lon) +
+    '&current=temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m' +
+    '&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant&forecast_days=7&timezone=auto';
+  try {
+    const [j, rad] = await Promise.all([jget(u), getRadar(p).catch(() => null)]);
+    const c = j.current, h = j.hourly, d = j.daily;
+    let html = '<div class="panel"><h2>' + esc(p.name) + ' · now</h2><div class="now" style="margin-top:8px"><span class="temp">' + Math.round(c.temperature_2m) + '°</span><div class="side">' +
+      '<p class="c">' + esc(codeWord(c.weather_code)) + '</p><p>Feels like <b>' + Math.round(c.apparent_temperature) + '°</b></p>' +
+      '<p>' + arrowSvg(c.wind_direction_10m) + compass(c.wind_direction_10m) + ' <b>' + Math.round(c.wind_speed_10m) + ' km/h</b>, gusts ' + Math.round(c.wind_gusts_10m) + '</p>' +
+      '<p>' + (c.precipitation > 0 ? rainTag(c.precipitation.toFixed(1) + ' mm last hour', c.precipitation) : rainTag('No rain now', 0)) + '</p></div></div>';
+    if (rad){ const start = fl5(Date.now()); let b = ''; for (let i = 0; i < 24; i++){ const k = start + i * M5; const mm = rad.has(k) ? rad.get(k) : 0; b += bar(mm, 'r', false); }
+      html += '<h2 style="margin-top:16px">Rain next 2 hours · radar</h2><div class="bars" style="height:60px;margin-top:6px">' + b + '</div><div class="ticks">' + [0, 12, 23].map(i => '<span>' + (i ? hm(start + i * M5) : 'now') + '</span>').join('') + '</div>'; }
+    html += '</div>';
+    let i0 = h.time.findIndex(s => s >= c.time.slice(0, 13)); if (i0 < 0) i0 = 0;
+    html += '<div class="panel"><h2>Next 24 hours</h2><div class="rows">';
+    for (let i = i0; i < Math.min(h.time.length, i0 + 24); i++){
+      const pr = h.precipitation[i], pp = h.precipitation_probability[i];
+      html += '<div class="row"><span class="t">' + h.time[i].slice(11, 16) + '</span>' + icon(h.weather_code[i]) +
+        '<span class="tp">' + Math.round(h.temperature_2m[i]) + '°<small>feels ' + Math.round(h.apparent_temperature[i]) + '°</small></span>' +
+        '<span class="rr">' + (pr >= 0.1 ? rainTag(pr.toFixed(1) + ' mm', pr) : '<small>dry</small>') + (pp != null && pp >= 10 ? ' <small>' + pp + '%</small>' : '') + '</span>' +
+        '<span class="wd">' + arrowSvg(h.wind_direction_10m[i]) + Math.round(h.wind_speed_10m[i]) + ' <small>(' + Math.round(h.wind_gusts_10m[i]) + ')</small></span></div>';
+    }
+    html += '</div><p class="tag" style="margin:8px 0 0">Wind in km/h, gusts in brackets. Arrow points where the wind blows to.</p></div>';
+    html += '<div class="panel days"><h2>Next 7 days</h2><div class="rows">';
+    d.time.forEach((s, i) => {
+      const dn = i === 0 ? 'Today' : new Date(s + 'T12:00').toLocaleDateString('en-GB', {weekday: 'short'}); const ps = d.precipitation_sum[i], pp = d.precipitation_probability_max[i];
+      html += '<div class="row"><span class="t">' + dn + '</span>' + icon(d.weather_code[i]) +
+        '<span class="tp">' + Math.round(d.temperature_2m_max[i]) + '° <small>low ' + Math.round(d.temperature_2m_min[i]) + '°</small></span>' +
+        '<span class="rr">' + (ps >= 0.2 ? rainTag(ps.toFixed(1) + ' mm', ps / 4) : '<small>dry</small>') + (pp != null && pp >= 10 ? ' <small>' + pp + '%</small>' : '') + '</span>' +
+        '<span class="wd">' + arrowSvg(d.wind_direction_10m_dominant[i]) + Math.round(d.wind_speed_10m_max[i]) + ' <small>(' + Math.round(d.wind_gusts_10m_max[i]) + ')</small></span></div>';
+    });
+    html += '</div></div>';
+    $('fout').innerHTML = html; $('upd').textContent = 'Updated ' + hm(Date.now());
+  } catch (e){ $('fout').innerHTML = '<p class="err">Could not load the forecast for ' + esc(p.name) + '. Check your connection and press Refresh.</p>'; $('upd').textContent = 'Offline'; }
+}
+searchBox($('fq'), $('fqr'), $('fchips'), p => { FP = {name: p.name, lat: p.lat, lon: p.lon}; store.set('rw-fplace', FP); loadForecast(); });
+
+// ================= Trip =================
+const TS = Object.assign({from: P.home, to: P.station, leave: 0}, store.get('rw-trip') || {});
+searchBox($('tfrom'), $('tfromr'), $('tfromc'), p => { TS.from = {name: p.name, lat: p.lat, lon: p.lon}; saveTrip(); });
+searchBox($('tto'), $('ttor'), $('ttoc'), p => { TS.to = {name: p.name, lat: p.lat, lon: p.lon}; saveTrip(); });
+$('tfrom').value = TS.from.name; $('tto').value = TS.to.name;
+const LEAVE = [[0, 'Now'], [15, 'In 15 min'], [30, 'In 30 min'], [60, 'In 1 hour']];
+function drawLeave(){ $('tleavec').innerHTML = LEAVE.map(([m, l]) => '<button type="button" data-m="' + m + '" aria-pressed="' + (TS.leave === m) + '">' + l + '</button>').join(''); }
+$('tleavec').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; TS.leave = +b.dataset.m; $('tleave').value = ''; drawLeave(); saveTrip(); });
+$('tleave').addEventListener('input', () => { TS.leave = $('tleave').value || 0; drawLeave(); saveTrip(); });
+if (typeof TS.leave === 'string') $('tleave').value = TS.leave; drawLeave();
+function saveTrip(){ store.set('rw-trip', TS); }
+function departTime(){
+  if (typeof TS.leave === 'string' && TS.leave){ const d = new Date(); const [h, m] = TS.leave.split(':').map(Number); d.setHours(h, m, 0, 0); let t = d.getTime(); if (t < Date.now() - 10 * 60000) t += 864e5; return t; }
+  return Date.now() + (TS.leave || 0) * 60000;
+}
+async function runTrip(){
+  const out = $('tout'); const a = TS.from, b = TS.to;
+  if (!a || !b){ out.innerHTML = '<p class="err">Pick where you start and where you go.</p>'; return; }
+  out.innerHTML = '<p class="empty">Finding the bike route and weather…</p>'; $('upd').textContent = 'Updating…';
+  try {
+    const rt = await jget('https://routing.openstreetmap.de/routed-bike/route/v1/driving/' + a.lon + ',' + a.lat + ';' + b.lon + ',' + b.lat + '?overview=simplified&geometries=geojson');
+    const route = rt.routes && rt.routes[0]; if (!route) throw new Error('No bike route found');
+    const co = route.geometry.coordinates; const seg = new Array(16).fill(0);
+    for (let i = 1; i < co.length; i++){ const dy = (co[i][1] - co[i - 1][1]) * 111320, dx = (co[i][0] - co[i - 1][0]) * 111320 * Math.cos(co[i][1] * Math.PI / 180); const L = Math.hypot(dx, dy); if (L < 1) continue;
+      const hd = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360; seg[Math.floor(((hd + 11.25) % 360) / 22.5)] += L; }
+    const mc = co[Math.floor(co.length / 2)]; const mid = {lat: mc[1], lon: mc[0]};
+    const res = await loadPlaces([a, mid, b]);
+    const dep = departTime(); const ride = Math.max(5 * 60000, route.duration * 1000);
+    const t = {title: a.name.split(',')[0] + ' → ' + b.name.split(',')[0], sub: (route.distance / 1000).toFixed(1) + ' km · about ' + Math.round(ride / 60000) + ' min by bike', kind: 'oneway',
+      s: dep, e: dep + ride, go: [dep, dep + ride], ride, from: res.places[0], mid: res.places[1], to: res.places[2], seg, toName: b.name.split(',')[0]};
+    if (dep + ride > res.places[0].end) throw new Error('That is beyond the 3-day forecast');
+    out.innerHTML = renderTrip(t) + (res.radarFail ? '<p class="err">Radar could not load; using the forecast only.</p>' : '');
+    $('upd').textContent = 'Updated ' + hm(Date.now());
+  } catch (e){ out.innerHTML = '<p class="err">' + esc(e.message || 'Something went wrong') + '. Try again or pick other places.</p>'; $('upd').textContent = 'Offline'; }
+}
+$('tgo').addEventListener('click', runTrip);
+
+// ================= tabs and refresh =================
+const VIEWS = {rides: ['My rides', loadRides], forecast: ['Forecast', loadForecast], trip: ['Trip', () => { if ($('tout').innerHTML) runTrip(); else $('upd').textContent = ''; }]};
+let cur = null;
+function route(){
+  const v = (location.hash || '#rides').slice(1); const k = VIEWS[v] ? v : 'rides'; if (k === cur) return; cur = k;
+  Object.keys(VIEWS).forEach(n => { $('v-' + n).hidden = n !== k; });
+  document.querySelectorAll('nav.tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.v === k ? 'page' : 'false'));
+  $('title').textContent = VIEWS[k][0]; VIEWS[k][1]();
+  if (k === 'rides') requestAnimationFrame(drawMap);
+}
+addEventListener('hashchange', route);
+$('refresh').addEventListener('click', () => VIEWS[cur][1]());
+let lastAuto = Date.now();
+const auto = () => { if (!document.hidden && Date.now() - lastAuto > 4 * 60000 && cur !== 'trip'){ lastAuto = Date.now(); VIEWS[cur][1](); } };
+document.addEventListener('visibilitychange', auto); setInterval(auto, 60000);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawMap);
+route();
 }
 </script>
 </body>
