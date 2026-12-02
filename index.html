@@ -10,6 +10,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23151515'/%3E%3Cpath d='M14 40c0-9 7-15 15-15 2-6 8-9 13-9 8 0 13 6 13 13 0 6-4 11-11 11z' fill='%23ededed'/%3E%3Cpath d='M22 46l-3 8M33 46l-3 8M44 46l-3 8' stroke='%23f05a14' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 <title>Ride weather</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday, read in 5 seconds on a phone before leaving
@@ -37,15 +39,28 @@ button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:v
 .panel{background:var(--card);border-radius:18px;padding:18px}
 .panel h2{margin:0;font-size:15px;font-weight:600;color:var(--mute)}
 .big{font-size:clamp(24px,6vw,30px);font-weight:800;font-stretch:110%;letter-spacing:-.02em;line-height:1.1;margin:4px 0 12px}
-.map{position:relative;border-radius:12px;overflow:hidden;background:var(--chip);aspect-ratio:4/3}
-.map canvas{position:absolute;inset:0;width:100%;height:100%}
-.mapbtns{position:absolute;right:8px;top:8px;display:grid;gap:6px}
-.mapbtns button{width:40px;padding:0;font-size:20px;line-height:1;background:var(--card)}
-.maptime{position:absolute;left:8px;top:8px;background:var(--card);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600}
-.attr{position:absolute;right:6px;bottom:4px;font-size:10px;color:#555;background:#fffc;padding:0 4px;border-radius:4px}
+.map{position:relative;border-radius:12px;overflow:hidden;background:var(--chip);height:min(78vw,440px)}
+#lmap{position:absolute;inset:0;background:var(--chip);font:inherit}
+.leaflet-container{font-family:inherit}
+.base{filter:var(--mapf)}
+:root{--mapf:grayscale(1) contrast(.85) brightness(1.06)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--mapf:grayscale(1) invert(1) brightness(.78) contrast(1.05)}}
+:root[data-theme=dark]{--mapf:grayscale(1) invert(1) brightness(.78) contrast(1.05)}
+.leaflet-bar{border:0!important;box-shadow:0 1px 6px #0003!important;border-radius:12px!important;overflow:hidden}
+.leaflet-bar a{background:var(--card)!important;color:var(--ink)!important;width:40px!important;height:40px!important;line-height:40px!important;font-size:20px!important;border-color:var(--line)!important}
+.leaflet-control-attribution{font-size:10px!important;background:#fffc!important;color:#555!important}
+.leaflet-control-attribution a{color:inherit!important}
+.maptime{position:absolute;left:10px;top:10px;z-index:900;background:var(--card);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;box-shadow:0 1px 6px #0003;pointer-events:none}
+.pin i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--card)}
+.pin.main i{left:-7px;top:-7px;width:14px;height:14px}
+.pin span{position:absolute;left:10px;top:-10px;font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap;text-shadow:0 0 3px var(--card),0 0 3px var(--card),0 0 3px var(--card)}
+.pin.l span{left:auto;right:10px}
+.far .pin.minor{display:none}
+.pin.main span{left:50%;top:-30px;transform:translateX(-50%)}
+.leaflet-container img.leaflet-tile{width:257px!important;height:257px!important;mix-blend-mode:normal!important}
 .play{display:flex;gap:10px;align-items:center;margin-top:10px}
 .play input{flex:1;accent-color:var(--acc);height:40px}
-.legend{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-top:4px}
 .legend .g{flex:1;height:8px;border-radius:4px}
 .bars{display:flex;align-items:flex-end;gap:2px;height:84px;border-bottom:1px solid var(--line);position:relative}
 .bars i{flex:1;border-radius:3px 3px 0 0}
@@ -58,24 +73,35 @@ button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:v
 .phases span{height:6px;border-radius:3px;background:var(--line)}
 .phases .ph-ride{background:var(--ink)}
 .phases .ph-in{background:var(--mute);opacity:.5}
-.trip .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
-.trip .when{font-size:20px;font-weight:800;font-stretch:110%;letter-spacing:-.01em;line-height:1.2}
-.tag{font-size:13px;color:var(--mute)}
-.verdict{font-size:18px;line-height:1.45;margin:8px 0 14px}
+.trip .top{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.trip .day{font-size:14px;color:var(--mute);font-weight:600}
+.trip .name{margin:0;font-size:19px;font-weight:800;font-stretch:110%;letter-spacing:-.01em;line-height:1.2}
+.trip .name small{font-size:15px;font-weight:600;color:var(--mute);font-stretch:100%}
+.tag{font-size:13px;color:var(--mute);white-space:nowrap}
+.head{font-size:clamp(22px,5.6vw,26px);font-weight:800;font-stretch:108%;letter-spacing:-.015em;line-height:1.15;margin:10px 0 2px}
+.warn{margin:0;font-size:14px;font-weight:600;color:var(--acc)}
+.tiles{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px;margin-top:14px}
+.tile{background:var(--chip);border-radius:12px;padding:10px 8px 9px;display:grid;justify-items:center;align-content:start;gap:3px;text-align:center}
+.tile .lab{font-size:12px;font-weight:600;color:var(--mute);line-height:1.2}
+.tile .drop{width:22px;height:22px}
+.tile .rw{font-size:13px;font-weight:600;line-height:1.15}
+.tile .num{font-size:26px;font-weight:800;font-stretch:110%;line-height:1;margin-top:4px;letter-spacing:-.02em}
+.tile .wd{font-size:12px;color:var(--mute);white-space:nowrap}
+.tile .wd b{color:var(--ink);font-weight:700}
+.tile.ride{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.slots{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;margin-top:12px}
+.slots span{display:grid;gap:4px;justify-items:center;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.slots i{display:block;width:100%;height:26px;border-radius:6px;background:var(--chip)}
+.slots .best i{box-shadow:inset 0 0 0 2px var(--ink)}
+.kit{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.kit span{font-size:13px;font-weight:600;border-radius:999px;padding:4px 10px;background:var(--ink);color:var(--card)}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--mute);min-height:32px;display:flex;align-items:center}
+details ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:14px}
+details li b{font-weight:700}
+.strip{margin-top:12px}
 .rn{font-weight:700;white-space:nowrap}
 .rn::before{content:"";display:inline-block;width:.62em;height:.62em;border-radius:50%;background:var(--h,var(--line));margin-right:.3em;vertical-align:.02em;box-shadow:0 0 0 1px #0002}
-.verdict b{font-weight:700}
-.cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:14px}
-.cell{border-top:2px solid var(--line);padding-top:8px}
-.cell.ride{border-color:var(--ink)}
-.cell h3{margin:0;font-size:14px;font-weight:600;color:var(--mute)}
-.cell p{margin:2px 0 0;font-size:15px;line-height:1.4}
-.cell .n{font-size:24px;font-weight:800;font-stretch:110%;white-space:nowrap}
-.kit{margin:12px 0 0;font-size:14px;color:var(--mute)}
-.kit b{color:var(--ink)}
-.alts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.alts span{font-size:14px;background:var(--chip);border-radius:10px;padding:6px 10px;white-space:nowrap}
-.alts span.best{outline:2px solid var(--ink)}
 .err{color:var(--acc);font-size:14px;margin:8px 0 0}
 .empty{color:var(--mute)}
 .field{display:grid;gap:6px;position:relative}
@@ -124,14 +150,11 @@ footer{font-size:13px;color:var(--mute);margin-top:18px}
   <div class="panel">
     <h2>Rain radar around you</h2>
     <p class="big" id="nowtxt">Loading…</p>
-    <div class="map" id="map"><canvas id="mapc"></canvas><span class="maptime" id="maptime">…</span>
-      <div class="mapbtns"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div>
-      <span class="attr">© OpenStreetMap · radar KNMI</span></div>
+    <div class="bars" id="nowbars" aria-hidden="true" hidden></div>
+    <div class="ticks" id="nowticks" hidden></div>
+    <div class="map" id="map" style="margin-top:12px"><div id="lmap"></div><span class="maptime" id="maptime">Loading radar…</span></div>
     <div class="play"><button type="button" id="playbtn" aria-pressed="false">Play last hour</button><input type="range" id="frame" min="0" max="12" value="12" aria-label="Radar time"></div>
     <div class="legend"><span>drizzle</span><span class="g" id="lg"></span><span>downpour</span></div>
-    <h2 style="margin-top:18px">At home, next 2 hours</h2>
-    <div class="bars" id="nowbars" aria-hidden="true" style="margin-top:8px"></div>
-    <div class="ticks" id="nowticks"></div>
     <p class="err" id="err" hidden></p>
   </div>
   <div class="stack" id="trips"><p class="empty">Loading forecast…</p></div>
@@ -179,7 +202,7 @@ const ROUTE = {
 };
 // Weekly plan. day: 0 Sun … 6 Sat.
 const PLAN = [
-  {days:[1,2,3,4,5], kind:'window', name:'Ride to Den Haag Centraal', start:'06:30', end:'08:30', route:'station', to:'station'},
+  {days:[1,2,3,4,5], kind:'window', name:'To Centraal', start:'06:30', end:'08:30', route:'station', to:'station'},
   {days:[2], kind:'event', name:'Badminton', start:'20:30', end:'23:00', route:'gym', to:'gym'},
   {days:[4], kind:'event', name:'Badminton', start:'19:15', end:'23:00', route:'gym', to:'gym'}
 ];
@@ -308,11 +331,12 @@ function rideInfo(seg, back, a, b, pl){
   const rain = rainOver(pl, a, b); const w = pl.map(p => p.wx((a + b) / 2)).find(Boolean);
   const hw = headwind(seg, back, w.ws, w.dir); return {rain, w, hw, feel: feelsOnBike(w.t, hw), a, b};
 }
-const windDir = hw => hw > 6 ? 'headwind' : hw < -6 ? 'tailwind' : 'side wind';
-function rainPhrase(r){
-  if (r.rain.max < 0.1) return rainTag('dry', 0);
-  const span = r.rain.first > r.a || r.rain.last < r.b ? ' ' + hm(r.rain.first) + '–' + hm(r.rain.last) : '';
-  return rainTag(rainWord(r.rain.max) + span, r.rain.max);
+const windDir = hw => hw > 6 ? 'head' : hw < -6 ? 'tail' : 'side';
+const rainSpan = r => r.rain.max < 0.1 ? 'dry' : rainWord(r.rain.max) + (r.rain.first > r.a ? ' from ' + hm(r.rain.first) : r.rain.last < r.b ? ' till ' + hm(r.rain.last) : '');
+function drop(mm){
+  return mm < 0.1
+    ? '<svg class="drop" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3.5 4.6 6 8 6 11a6 6 0 0 1-12 0c0-3 2.5-6.4 6-11z" fill="none" stroke="var(--mute)" stroke-width="1.8" opacity=".55"/><path d="M5 19L19 5" stroke="var(--mute)" stroke-width="1.8" opacity=".55"/></svg>'
+    : '<svg class="drop" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3.5 4.6 6 8 6 11a6 6 0 0 1-12 0c0-3 2.5-6.4 6-11z" fill="' + heat(mm) + '" stroke="#0003"/></svg>';
 }
 function bestDepartures(t){
   const ok = [];
@@ -321,33 +345,8 @@ function bestDepartures(t){
   ok.forEach(o => { if (o.dry){ if (!cur){ cur = {a: o.d, b: o.d}; runs.push(cur); } else cur.b = o.d; } else cur = null; });
   return {all: ok.every(o => o.dry), none: !ok.some(o => o.dry), runs};
 }
-// t: {title, kind:'window'|'event'|'oneway', s, e, go:[a,b], back, ride(ms), from, to, mid, seg, startLabel, endLabel}
-function renderTrip(t){
-  const now = Date.now(); const pl = [t.from, t.mid, t.to].filter(Boolean);
-  const go = rideInfo(t.seg, false, t.go[0], t.go[1], pl);
-  const back = t.back ? rideInfo(t.seg, true, t.back[0], t.back[1], pl) : null;
-  const road = wetRoad(t.from, t.go[0]); const w0 = t.from.wx(t.go[0]); const icy = road.wet && w0 && w0.t <= 1;
-  const v = [road.wet ? rainTag('Road wet', 0.3) : '<b>Road dry</b>'];
-  if (icy) v.push('<b>risk of slippery patches</b>');
-  let best = null;
-  if (t.kind === 'window'){
-    best = bestDepartures(t);
-    if (best.all) v.push(rainTag('dry ride', 0) + ' any time ' + t.startLabel + '–' + t.endLabel);
-    else if (best.none) v.push(rainPhrase(go) + ' the whole window');
-    else { const r0 = best.runs.slice().sort((a, b) => (b.b - b.a) - (a.b - a.a))[0]; v.push(rainPhrase(go) + ', dry if you leave ' + (r0.a === r0.b ? 'at ' + hm(r0.a) : hm(r0.a) + '–' + hm(r0.b))); }
-  } else v.push((t.kind === 'event' ? 'ride there ' : 'ride ') + rainPhrase(go));
-  v.push('<b>' + esc(windWord(go.w.ws)) + ', ' + windDir(go.hw) + ' ' + Math.round(go.w.ws) + ' km/h</b>' + (go.w.gust >= 40 ? ', gusts ' + Math.round(go.w.gust) : ''));
-  let during = null;
-  if (t.kind === 'event'){
-    during = rainOver([t.to], t.s, t.e);
-    if (during.max >= 0.1) v.push(rainTag(rainWord(during.max) + ' during training', during.max));
-    const clearing = during.max >= 0.1 && back.rain.max < 0.1;
-    v.push((clearing ? '<b>clears</b>, ' : '') + 'ride home ' + rainPhrase(back) + (Math.abs(back.hw) > 6 ? ', ' + windDir(back.hw) : ''));
-    v.push('feels <b>' + Math.round(back.feel) + '°C</b> on the bike home');
-  } else v.push('feels <b>' + Math.round(go.feel) + '°C</b> on the bike');
-  // strip
-  const endT = t.back ? t.back[1] : t.go[1];
-  const sA = fl5(t.go[0] - H), sB = endT + 30 * 60000;
+function strip(t, pl, now){
+  const endT = t.back ? t.back[1] : t.go[1]; const sA = fl5(t.go[0] - H), sB = endT + 30 * 60000;
   const phase = x => x < t.go[0] ? 'before' : x < t.go[1] ? 'ride' : (t.back && x < t.back[0]) ? 'in' : (t.back && x < t.back[1]) ? 'ride' : 'after';
   let bars = '', ph = [], cur = null, nowPos = null, n = 0;
   for (let x = sA; x < sB; x += M5, n++){
@@ -357,43 +356,64 @@ function renderTrip(t){
     if (now >= x && now < x + M5) nowPos = n;
   }
   const nowLine = nowPos !== null ? '<span class="nowline" style="left:' + (nowPos / n * 100).toFixed(1) + '%"></span>' : '';
-  const ticks = [sA, (sA + sB) / 2, sB - M5].map(x => '<span>' + hm(fl5(x)) + '</span>').join('');
-  const cell = (cls, title, when, body) => '<div class="cell ' + cls + '"><h3>' + esc(title) + (when ? ' · ' + when : '') + '</h3>' + body + '</div>';
-  const rideCell = (title, r) => cell('ride', title, hm(r.a) + '–' + hm(r.b), '<p class="n">' + Math.round(r.feel) + '°C</p><p>feels on the bike (air ' + Math.round(r.w.t) + '°)</p><p>' + rainPhrase(r) + '</p><p>' + esc(windDir(r.hw)) + ' ' + Math.round(r.w.ws) + ', gusts ' + Math.round(r.w.gust) + ' km/h</p>');
-  let cells = cell('', 'Before', 'last 3 h', '<p class="n">' + (road.wet ? 'Wet' : 'Dry') + '</p><p>' + road.mm.toFixed(1) + ' mm fell' + (icy ? ', near freezing' : '') + '</p>');
+  return '<div class="strip"><div class="bars" style="height:56px">' + bars + nowLine + '</div><div class="phases">' + ph.map(x => '<span class="ph-' + x.p + '" style="flex:' + x.n + '"></span>').join('') + '</div><div class="ticks">' + [sA, (sA + sB) / 2, sB - M5].map(x => '<span>' + hm(fl5(x)) + '</span>').join('') + '</div></div>';
+}
+const rideTile = (lab, r) => '<div class="tile ride"><span class="lab">' + esc(lab) + '</span>' + drop(r.rain.max) + '<span class="rw">' + esc(rainSpan(r)) + '</span><span class="num">' + Math.round(r.feel) + '°</span><span class="wd"><b>' + Math.round(r.w.ws) + '</b> ' + windDir(r.hw) + 'wind</span></div>';
+const plainTile = (lab, mm, word, extra) => '<div class="tile"><span class="lab">' + esc(lab) + '</span>' + drop(mm) + '<span class="rw">' + esc(word) + '</span>' + (extra || '') + '</div>';
+const detailRide = (lab, r) => '<li><b>' + esc(lab) + ' ' + hm(r.a) + '–' + hm(r.b) + ':</b> ' + esc(rainSpan(r)) + ', air ' + Math.round(r.w.t) + '°, feels ' + Math.round(r.feel) + '° on the bike, ' + Math.round(r.w.ws) + ' km/h ' + windDir(r.hw) + 'wind (' + compass(r.w.dir) + '), gusts ' + Math.round(r.w.gust) + '</li>';
+// t: {title, day, kind:'window'|'event'|'oneway', s, e, go:[a,b], back, ride(ms), from, to, mid, seg, startLabel, endLabel, toName}
+function renderTrip(t){
+  const now = Date.now(); const pl = [t.from, t.mid, t.to].filter(Boolean);
+  const go = rideInfo(t.seg, false, t.go[0], t.go[1], pl);
+  const back = t.back ? rideInfo(t.seg, true, t.back[0], t.back[1], pl) : null;
+  const road = wetRoad(t.from, t.go[0]); const w0 = t.from.wx(t.go[0]); const icy = road.wet && w0 && w0.t <= 1;
+  const rides = back ? [go, back] : [go];
+  let head, tiles = '', n = 4, extra = '', det = [];
+  const roadTile = plainTile('Road', road.wet ? 0.3 : 0, road.wet ? 'wet' : 'dry', icy ? '<span class="wd" style="color:var(--acc)">icy?</span>' : '');
+  det.push('<li><b>Road:</b> ' + road.mm.toFixed(1) + ' mm in the 3 hours before you leave' + (icy ? ', near freezing' : '') + '</li>');
   if (t.kind === 'window'){
-    cells += rideCell('Ride window', go);
-    if (best && !best.all && !best.none) cells += cell('', 'Dry departures', '', '<p>' + best.runs.map(r => r.a === r.b ? hm(r.a) : hm(r.a) + '–' + hm(r.b)).join(', ') + '</p>');
+    const best = bestDepartures(t);
+    if (best.all) head = 'Dry all morning';
+    else if (best.none) head = cap(rainWord(go.rain.max)) + ' all morning';
+    else { const r0 = best.runs.slice().sort((a, b) => (b.b - b.a) - (a.b - a.a))[0]; head = 'Dry if you leave ' + (r0.a === r0.b ? 'at ' + hm(r0.a) : hm(r0.a) + '–' + hm(r0.b)); }
+    n = 2; tiles = roadTile + rideTile('Ride ' + t.startLabel + '–' + t.endLabel, go);
+    const sl = []; for (let d = t.go[0]; d <= t.go[1]; d += M15){ const r = rainOver([t.from, t.to], d, d + t.ride); sl.push({d, mm: r.max}); }
+    extra = '<div class="slots" aria-label="Rain if you leave at">' + sl.map(o => '<span><i style="' + (o.mm >= 0.1 ? 'background:' + heat(o.mm) : '') + '"></i>' + hm(o.d).replace(/^0/, '') + '</span>').join('') + '</div>';
+    det.push(detailRide('Ride window', go));
+    if (!best.all && !best.none) det.push('<li><b>Dry departures:</b> ' + best.runs.map(r => r.a === r.b ? hm(r.a) : hm(r.a) + '–' + hm(r.b)).join(', ') + '</li>');
   } else if (t.kind === 'event'){
-    const wi = t.to.wx((t.s + t.e) / 2);
-    cells += rideCell('Ride there', go);
-    cells += cell('', 'Training', t.startLabel + '–' + t.endLabel, '<p class="n">' + (during.max < 0.1 ? 'Dry' : esc(cap(rainWord(during.max)))) + '</p><p>' + (during.max < 0.1 ? 'no rain outside' : 'outside ' + hm(during.first) + '–' + hm(during.last)) + '</p><p>' + esc(windWord(wi.ws)) + ' ' + Math.round(wi.ws) + ' km/h</p>');
-    cells += rideCell('Ride home', back);
+    const during = rainOver([t.to], t.s, t.e); const g = go.rain.max >= 0.1, h = back.rain.max >= 0.1;
+    head = !g && !h ? 'Dry both ways' : g && !h ? cap(rainWord(go.rain.max)) + ' going, dry home' : !g && h ? 'Dry going, ' + rainWord(back.rain.max) + ' home' : cap(rainWord(Math.max(go.rain.max, back.rain.max))) + ' both ways';
+    if (during.max >= 0.1 && !h) head += ', clears';
+    tiles = roadTile + rideTile('There ' + hm(go.a), go) + plainTile('Training', during.max, during.max < 0.1 ? 'dry outside' : rainWord(during.max)) + rideTile('Home ' + hm(back.a), back);
+    det.push(detailRide('Ride there', go));
+    det.push('<li><b>Training ' + t.startLabel + '–' + t.endLabel + ':</b> ' + (during.max < 0.1 ? 'no rain outside' : rainWord(during.max) + ' outside ' + hm(during.first) + '–' + hm(during.last)) + '</li>');
+    det.push(detailRide('Ride home', back));
   } else {
-    cells += rideCell('Ride', go);
     const arr = rainOver([t.to], t.go[1], t.go[1] + 30 * 60000);
-    cells += cell('', 'After you arrive', '30 min', '<p class="n">' + (arr.max < 0.1 ? 'Dry' : esc(cap(rainWord(arr.max)))) + '</p><p>' + (arr.max < 0.1 ? 'at ' + esc(t.toName || 'destination') : 'from ' + hm(arr.first)) + '</p>');
+    const opts = []; for (let i = 0; i <= 8; i++){ const d = t.go[0] + i * M15; opts.push({d, mm: rainOver(pl, d, d + t.ride).max}); }
+    const firstDry = opts.find(o => o.mm < 0.1);
+    head = go.rain.max < 0.1 ? 'Dry ride' : cap(rainWord(go.rain.max)) + ' on the way' + (firstDry ? ', dry if you leave at ' + hm(firstDry.d) : '');
+    n = 3; tiles = roadTile + rideTile('Ride ' + hm(go.a), go) + plainTile('Arrive', arr.max, arr.max < 0.1 ? 'dry after' : rainWord(arr.max) + ' after');
+    extra = '<p class="tag" style="margin:12px 0 0">If you leave at…</p><div class="slots">' + opts.map(o => '<span class="' + (o === firstDry && go.rain.max >= 0.1 ? 'best' : '') + '"><i style="' + (o.mm >= 0.1 ? 'background:' + heat(o.mm) : '') + '"></i>' + hm(o.d).replace(/^0/, '') + '</span>').join('') + '</div>';
+    det.push(detailRide('Ride', go));
   }
-  const k = []; const rides = back ? [go, back] : [go]; const minFeel = Math.min(...rides.map(r => r.feel));
-  if (rides.some(r => r.rain.max >= 0.1)) k.push('rain jacket'); if (rides.some(r => r.rain.max >= 2)) k.push('rain trousers');
-  if (minFeel <= 4) k.push(minFeel <= -2 ? 'warm gloves and hat' : 'gloves');
-  if (rides.some(r => r.w.gust >= 50)) k.push('careful with gusts on open stretches');
-  let alts = '';
-  if (t.kind === 'oneway'){
-    const opts = []; for (let i = 0; i <= 8; i++){ const d = t.go[0] + i * M15; const r = rainOver(pl, d, d + t.ride); opts.push({d, mm: r.max}); }
-    const min = Math.min(...opts.map(o => o.mm));
-    alts = '<h3 class="tag" style="margin:14px 0 0">Leave later?</h3><div class="alts">' + opts.map(o => '<span class="' + (o.mm === min && min < opts[0].mm ? 'best' : '') + '">' + hm(o.d) + ' ' + rainTag(rainWord(o.mm), o.mm) + '</span>').join('') + '</div>';
-  }
+  const warn = []; const maxG = Math.max(...rides.map(r => r.w.gust)); const minFeel = Math.min(...rides.map(r => r.feel));
+  if (icy) warn.push('Slippery: wet road near freezing');
+  if (maxG >= 45) warn.push('Gusts up to ' + Math.round(maxG) + ' km/h');
+  else if (rides.some(r => r.hw >= 20)) warn.push('Strong headwind');
+  const kit = [];
+  if (rides.some(r => r.rain.max >= 0.1)) kit.push('Rain jacket'); if (rides.some(r => r.rain.max >= 2)) kit.push('Rain trousers');
+  if (minFeel <= 4) kit.push(minFeel <= -2 ? 'Warm gloves + hat' : 'Gloves');
+  const anyRain = rainOver(pl, t.go[0] - H, (t.back ? t.back[1] : t.go[1]) + 30 * 60000).max >= 0.1;
   const hrs = (t.go[0] - now) / H;
-  const tag = hrs < 1 / 60 ? 'now' : hrs < 1 ? 'in ' + Math.round(hrs * 60) + ' min' : 'in ' + Math.round(hrs) + ' h' + (hrs >= 36 ? ' · rough timing' : '');
-  const src = hrs < 2 ? 'radar' : '15-min forecast';
-  return '<article class="trip panel"><div class="top"><span class="when">' + esc(t.title) + '</span><span class="tag">' + esc(t.sub) + ' · ' + tag + ' · ' + src + '</span></div>' +
-    '<p class="verdict">' + v.join(' · ') + '</p>' +
-    '<div class="bars">' + bars + nowLine + '</div>' +
-    '<div class="phases">' + ph.map(x => '<span class="ph-' + x.p + '" style="flex:' + x.n + '"></span>').join('') + '</div>' +
-    '<div class="ticks">' + ticks + '</div>' +
-    '<div class="cells">' + cells + '</div>' + alts +
-    (k.length ? '<p class="kit">Bring: <b>' + esc(k.join(' · ')) + '</b></p>' : '') + '</article>';
+  const tag = hrs < 1 / 60 ? 'now' : hrs < 1 ? 'in ' + Math.round(hrs * 60) + ' min' : 'in ' + Math.round(hrs) + ' h';
+  return '<article class="trip panel"><div class="top"><div><div class="day">' + esc(t.day) + '</div><h3 class="name">' + esc(t.title) + ' <small>' + esc(t.sub) + '</small></h3></div><span class="tag">' + tag + '</span></div>' +
+    '<p class="head">' + esc(head) + '</p>' + (warn.length ? '<p class="warn">' + esc(warn.join(' · ')) + '</p>' : '') +
+    '<div class="tiles" style="--n:' + n + '">' + tiles + '</div>' + extra +
+    (anyRain ? strip(t, pl, now) : '') +
+    (kit.length ? '<div class="kit">' + kit.map(k => '<span>' + esc(k) + '</span>').join('') + '</div>' : '') +
+    '<details><summary>Details</summary><ul>' + det.join('') + '<li class="tag">' + (hrs < 2 ? 'Rain from radar (5-minute steps).' : 'Rain from the 15-minute forecast' + (hrs >= 36 ? '; timing this far ahead is rough.' : '.')) + ' Wind in km/h; feels-like includes riding speed.</li></ul>' + (anyRain ? '' : strip(t, pl, now)) + '</details></article>';
 }
 
 // ================= My rides =================
@@ -405,7 +425,7 @@ function upcoming(){
     PLAN.forEach(p => {
       if (!p.days.includes(day.getDay())) return;
       const s = at(day, p.start), e = at(day, p.end), ride = ROUTE[p.route].min * 60000;
-      const base = {title: dayName(s) + ' · ' + p.name, sub: p.start + '–' + p.end, kind: p.kind, s, e, ride, from: R.home, to: R[p.to], seg: ROUTE[p.route].seg, startLabel: p.start, endLabel: p.end};
+      const base = {title: p.name, day: dayName(s), sub: p.start + (p.kind === 'event' ? '–' + p.end : ''), kind: p.kind, s, e, ride, from: R.home, to: R[p.to], seg: ROUTE[p.route].seg, startLabel: p.start, endLabel: p.end};
       const t = p.kind === 'window' ? {...base, go: [s, e]} : {...base, go: [s - ride - 5 * 60000, s - 5 * 60000], back: [e + 5 * 60000, e + 5 * 60000 + ride]};
       const last = t.back ? t.back[1] : e;
       if (last > now && t.go[0] < horizon) list.push(t);
@@ -416,7 +436,7 @@ function upcoming(){
 function renderNow(){
   const now = Date.now(); const start = fl5(now); let html = '', wet = [];
   for (let i = 0; i < 24; i++){ const x = start + i * M5; const r = R.home.rain(x); if (r.mm >= 0.1) wet.push(x); html += bar(r.mm, r.src, false); }
-  $('nowbars').innerHTML = html;
+  $('nowbars').innerHTML = html; $('nowbars').hidden = $('nowticks').hidden = !wet.length;
   $('nowticks').innerHTML = [0, 6, 12, 18, 23].map(i => '<span>' + (i ? hm(start + i * M5) : 'now') + '</span>').join('');
   const cur = R.home.rain(now).mm; let txt;
   if (!wet.length) txt = 'Dry at home for the next 2 hours';
@@ -439,87 +459,95 @@ async function loadRides(){
 }
 
 // ================= radar map =================
-const VW = 512, VH = 384, RE = 6378137;
-const MAP = {z: 10, frames: [], i: 12, cache: new Map(), tiles: new Map(), timer: null, latest: null};
-const wpx = (lat, lon, z) => { const s = 256 * 2 ** z, r = lat * Math.PI / 180; return [(lon + 180) / 360 * s, (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * s]; };
+// Leaflet map; KNMI radar fetched at its own 1 km grid, smoothed, then coloured on a heat scale.
+const RAD = {frames: [], i: 12, layers: [], gen: 0, timer: null, latest: null, view: null};
+let LM = null;
 const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
-function view(){ const [cx, cy] = wpx(P.home.lat, P.home.lon, MAP.z); return {x0: Math.round(cx - VW / 2), y0: Math.round(cy - VH / 2)}; }
-function bbox(){ const {x0, y0} = view(); const s = 256 * 2 ** MAP.z; const mx = px => Math.round(px / s * 2 * Math.PI * RE - Math.PI * RE); const my = py => Math.round(Math.PI * RE - py / s * 2 * Math.PI * RE);
-  return [mx(x0), my(y0 + VH), mx(x0 + VW), my(y0)].join(','); }
 function loadImg(u, cors){ return new Promise((ok, no) => { const im = new Image(); if (cors) im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = no; im.src = imgSrc(u); }); }
-function recolor(im){
-  const c = document.createElement('canvas'); c.width = VW; c.height = VH; const g = c.getContext('2d'); g.drawImage(im, 0, 0, VW, VH);
-  let d; try { d = g.getImageData(0, 0, VW, VH); } catch (e){ return c; }
+function initMap(){
+  if (LM || !window.L) return !!LM;
+  LM = L.map('lmap', {zoomSnap: 0.5, fadeAnimation: false, minZoom: 6, maxZoom: 14, zoomControl: false}).setView([P.home.lat, P.home.lon], 10);
+  L.control.zoom({position: 'topright'}).addTo(LM);
+  LM.attributionControl.setPrefix(false);
+  const Base = L.TileLayer.extend({getTileUrl(c){ return imgSrc(L.TileLayer.prototype.getTileUrl.call(this, c)); }});
+  new Base('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 14, className: 'base', attribution: '© OpenStreetMap · radar KNMI'}).addTo(LM);
+  LM.createPane('radar').style.zIndex = 450;
+  LM.createPane('pins').style.zIndex = 600;
+  [['home', 'Home', 'main'], ['station', 'Centraal', 'minor l'], ['gym', 'Sporthal', 'minor']].forEach(([k, lab, cls]) =>
+    L.marker([P[k].lat, P[k].lon], {pane: 'pins', interactive: false, keyboard: false, icon: L.divIcon({className: 'pin ' + cls, html: '<i></i><span>' + lab + '</span>', iconSize: [0, 0]})}).addTo(LM));
+  const far = () => $('map').classList.toggle('far', LM.getZoom() < 11); far();
+  LM.on('zoomend', far);
+  LM.on('moveend', () => { if (needFrames()) loadFrames(); });
+  return true;
+}
+function needFrames(){
+  const v = RAD.view; if (!v || !RAD.frames.length) return !!RAD.frames.length;
+  return !v.bounds.contains(LM.getBounds()) || Math.abs(LM.getZoom() - v.zoom) >= 1;
+}
+// Grey radar image (dark = dry, white = 100 mm/h) -> smooth heat-coloured canvas
+function smoothHeat(im, W, H){
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  const m = document.createElement('canvas'); m.width = Math.round(W / 2); m.height = Math.round(H / 2); // two steps = rounder blobs
+  const mg = m.getContext('2d'); mg.imageSmoothingEnabled = true; mg.imageSmoothingQuality = 'high'; mg.drawImage(im, 0, 0, m.width, m.height);
+  g.drawImage(m, 0, 0, W, H);
+  let d; try { d = g.getImageData(0, 0, W, H); } catch (e){ return null; }
   const a = d.data;
-  for (let i = 0; i < a.length; i += 4){ if (!a[i + 3]) continue; const mm = Math.pow(10, a[i] / 255 * 3.1 - 1.15);
-    if (mm < 0.08){ a[i + 3] = 0; continue; } const [r, gg, b] = heatRGB(mm); a[i] = r; a[i + 1] = gg; a[i + 2] = b; a[i + 3] = 235; }
-  g.putImageData(d, 0, 0); return c;
-}
-// OpenStreetMap tiles, turned grey (dark grey at night) so only the rain has colour.
-function greyTile(im){
-  const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
-  let d; try { d = g.getImageData(0, 0, 256, 256); } catch (e){ return im; }
-  const a = d.data, dark = isDark();
-  for (let i = 0; i < a.length; i += 4){ let v = 0.3 * a[i] + 0.59 * a[i + 1] + 0.11 * a[i + 2]; v = 255 - (255 - v) * 0.55; if (dark) v = 300 - v; a[i] = a[i + 1] = a[i + 2] = Math.max(0, Math.min(255, v)); }
-  g.putImageData(d, 0, 0); return c;
-}
-function tile(z, x, y){
-  const u = 'https://tile.openstreetmap.org/' + z + '/' + x + '/' + y + '.png'; const k = u + (isDark() ? '|d' : '');
-  if (!MAP.tiles.has(k)) MAP.tiles.set(k, loadImg(u, true).then(greyTile).catch(() => null));
-  return MAP.tiles.get(k);
-}
-function frameKey(t){ return MAP.z + '|' + t; }
-function frame(t){
-  const k = frameKey(t);
-  if (!MAP.cache.has(k)){
-    const iso = new Date(t).toISOString().replace('.000', '');
-    const u = 'https://geoservices.knmi.nl/adagucserver?dataset=RADAR&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=RAD_NL25_PCP_CM&STYLES=precip-gray/nearest&CRS=EPSG:3857&BBOX=' + bbox() + '&WIDTH=' + VW + '&HEIGHT=' + VH + '&FORMAT=image/png&TRANSPARENT=true&TIME=' + iso;
-    MAP.cache.set(k, loadImg(u, true).then(recolor).catch(() => null));
+  for (let i = 0; i < a.length; i += 4){
+    const al = a[i + 3]; if (al < 70){ a[i + 3] = 0; continue; }
+    const mm = Math.pow(10, a[i] / 255 * 3.1 - 1.15); if (mm < 0.08){ a[i + 3] = 0; continue; }
+    const [r, gg, b] = heatRGB(mm); a[i] = r; a[i + 1] = gg; a[i + 2] = b; a[i + 3] = Math.min(235, (al - 70) * 2.2);
   }
-  return MAP.cache.get(k);
+  g.putImageData(d, 0, 0); return c.toDataURL('image/png');
 }
-async function drawMap(){
-  const cv = $('mapc'); const W = cv.clientWidth, Hh = cv.clientHeight; if (!W) return; const dpr = Math.min(2, devicePixelRatio || 1);
-  cv.width = W * dpr; cv.height = Hh * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
-  const sc = W / VW; const {x0, y0} = view(); const z = MAP.z;
-  const tx0 = Math.floor(x0 / 256), tx1 = Math.floor((x0 + VW - 1) / 256), ty0 = Math.floor(y0 / 256), ty1 = Math.floor((y0 + VH - 1) / 256);
-  const jobs = []; for (let x = tx0; x <= tx1; x++) for (let y = ty0; y <= ty1; y++) jobs.push(tile(z, x, y).then(im => ({im, x, y})));
-  const t = MAP.frames[MAP.i]; const fr = t ? frame(t) : Promise.resolve(null);
-  const [tiles, rad] = await Promise.all([Promise.all(jobs), fr]);
-  if (t !== MAP.frames[MAP.i]) return; // a newer frame was requested
-  g.clearRect(0, 0, W, Hh);
-  tiles.forEach(o => { if (o.im) g.drawImage(o.im, (o.x * 256 - x0) * sc, (o.y * 256 - y0) * sc, 256 * sc + 0.5, 256 * sc + 0.5); });
-  if (rad) g.drawImage(rad, 0, 0, VW * sc, VH * sc);
-  const ink = getComputedStyle(document.body).color, bg = isDark() ? '#1b1b1b' : '#ffffff';
-  [['home', 'Home'], ['station', 'Centraal'], ['gym', 'Sporthal']].forEach(([k, lab], i) => {
-    if (i && MAP.z < 10) return;
-    const [px, py] = wpx(P[k].lat, P[k].lon, z); const X = (px - x0) * sc, Y = (py - y0) * sc;
-    g.beginPath(); g.arc(X, Y, i ? 4 : 6, 0, 7); g.fillStyle = ink; g.fill(); g.lineWidth = 2; g.strokeStyle = bg; g.stroke();
-    if (MAP.z >= 11 || i === 0){ g.font = '600 12px Archivo, system-ui'; g.lineWidth = 4; g.strokeStyle = bg; const dx = k === 'station' ? -8 : 8; g.textAlign = k === 'station' ? 'right' : 'left';
-      g.strokeText(lab, X + dx, Y + (k === 'gym' ? 14 : -6)); g.fillStyle = ink; g.fillText(lab, X + dx, Y + (k === 'gym' ? 14 : -6)); }
-  });
-  $('maptime').textContent = t ? hm(t) + (MAP.i === MAP.frames.length - 1 ? ' · latest radar' : '') : 'Radar unavailable';
+function showFrame(){
+  const L0 = RAD.layers; let k = RAD.i; while (k > 0 && !L0[k]) k--;
+  L0.forEach((ly, j) => { if (ly) ly.setOpacity(j === k ? 1 : 0); });
+  const t = RAD.frames[k];
+  $('maptime').textContent = !RAD.frames.length ? 'Radar unavailable' : !L0[k] ? 'Loading radar…' : hm(t) + (k === RAD.frames.length - 1 ? (Date.now() - t > 25 * 60000 ? ' · radar delayed' : ' · latest') : '');
+}
+async function loadFrames(){
+  if (!LM || !RAD.frames.length) return;
+  const gen = ++RAD.gen; const zoom = LM.getZoom();
+  const b = LM.getBounds().pad(0.35); const pr = L.CRS.EPSG3857;
+  const sw = pr.project(b.getSouthWest()), ne = pr.project(b.getNorthEast());
+  const bx = [Math.floor(sw.x / 2000) * 2000, Math.floor(sw.y / 2000) * 2000, Math.ceil(ne.x / 2000) * 2000, Math.ceil(ne.y / 2000) * 2000];
+  const bounds = L.latLngBounds(pr.unproject(L.point(bx[0], bx[1])), pr.unproject(L.point(bx[2], bx[3])));
+  const k = Math.cos(LM.getCenter().lat * Math.PI / 180) / 1000; // projected metres -> ground km
+  const rw = Math.max(24, Math.min(420, Math.round((bx[2] - bx[0]) * k))), rh = Math.max(24, Math.min(420, Math.round((bx[3] - bx[1]) * k)));
+  const ow = Math.min(1100, rw * 8), oh = Math.round(ow * rh / rw);
+  const old = RAD.layers; const fresh = new Array(RAD.frames.length).fill(null); let swapped = false;
+  const swap = () => { if (swapped || gen !== RAD.gen) return; swapped = true; old.forEach(ly => ly && LM.removeLayer(ly)); RAD.layers = fresh; RAD.view = {bounds, zoom}; };
+  await Promise.all(RAD.frames.map(async (t, j) => {
+    const iso = new Date(t).toISOString().replace('.000', '');
+    const u = 'https://geoservices.knmi.nl/adagucserver?dataset=RADAR&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=RAD_NL25_PCP_CM&STYLES=precip-gray/nearest&CRS=EPSG:3857&BBOX=' + bx.join(',') + '&WIDTH=' + rw + '&HEIGHT=' + rh + '&FORMAT=image/png&TRANSPARENT=true&TIME=' + iso;
+    let im = null; for (let tryN = 0; tryN < 2 && !im; tryN++){ try { im = await loadImg(u, true); } catch (e){ if (!tryN) await new Promise(ok => setTimeout(ok, 1200)); } }
+    if (!im || gen !== RAD.gen) return;
+    const url = smoothHeat(im, ow, oh); if (!url) return;
+    fresh[j] = L.imageOverlay(url, bounds, {pane: 'radar', opacity: 0, interactive: false}).addTo(LM);
+    if (j === RAD.frames.length - 1 || j === RAD.i) swap();
+    if (RAD.layers === fresh) showFrame();
+  }));
+  swap(); showFrame();
 }
 async function loadMap(){
-  try {
-    const r = await fetch('https://geoservices.knmi.nl/adagucserver?dataset=RADAR&service=WMS&request=GetCapabilities');
-    const x = await r.text(); const m = /RAD_NL25_PCP_CM[\s\S]*?<Dimension name="time"[^>]*default="([^"]+)"/.exec(x);
-    const latest = m ? Date.parse(m[1]) : null;
-    if (latest && latest !== MAP.latest){ MAP.latest = latest; MAP.frames = []; for (let i = 12; i >= 0; i--) MAP.frames.push(latest - i * M5); MAP.i = 12; $('frame').value = 12; }
-  } catch (e){}
-  drawMap(); MAP.frames.forEach(frame);
+  if (!initMap()){ $('maptime').textContent = 'Map could not load'; return; }
+  let latest = null;
+  for (let n = 0; n < 2 && !latest; n++){
+    try { const x = await (await fetch('https://geoservices.knmi.nl/adagucserver?dataset=RADAR&service=WMS&request=GetCapabilities')).text();
+      const m = /RAD_NL25_PCP_CM[\s\S]*?<Dimension name="time"[^>]*default="([^"]+)"/.exec(x); if (m) latest = Date.parse(m[1]); } catch (e){}
+  }
+  if (!latest) latest = fl5(Date.now() - 10 * 60000); // best guess if KNMI's list did not load
+  if (latest !== RAD.latest){ RAD.latest = latest; RAD.frames = []; for (let i = 12; i >= 0; i--) RAD.frames.push(latest - i * M5); RAD.i = 12; $('frame').value = 12; RAD.view = null; loadFrames(); }
+  else showFrame();
 }
-$('frame').addEventListener('input', e => { MAP.i = +e.target.value; stopPlay(); drawMap(); });
-function stopPlay(){ clearInterval(MAP.timer); MAP.timer = null; $('playbtn').setAttribute('aria-pressed', 'false'); $('playbtn').textContent = 'Play last hour'; }
+$('frame').addEventListener('input', e => { RAD.i = +e.target.value; stopPlay(); showFrame(); });
+function stopPlay(){ clearInterval(RAD.timer); RAD.timer = null; $('playbtn').setAttribute('aria-pressed', 'false'); $('playbtn').textContent = 'Play last hour'; }
 $('playbtn').addEventListener('click', () => {
-  if (MAP.timer){ stopPlay(); return; }
-  $('playbtn').setAttribute('aria-pressed', 'true'); $('playbtn').textContent = 'Pause'; MAP.i = 0;
-  MAP.timer = setInterval(() => { MAP.i = (MAP.i + 1) % MAP.frames.length; $('frame').value = MAP.i; drawMap(); }, 450);
-  drawMap();
+  if (RAD.timer){ stopPlay(); return; }
+  $('playbtn').setAttribute('aria-pressed', 'true'); $('playbtn').textContent = 'Pause'; RAD.i = 0; showFrame();
+  RAD.timer = setInterval(() => { RAD.i = (RAD.i + 1) % RAD.frames.length; $('frame').value = RAD.i; showFrame(); }, 500);
 });
-const zoom = d => { MAP.z = Math.max(8, Math.min(12, MAP.z + d)); drawMap(); MAP.frames.forEach(frame); };
-$('zin').addEventListener('click', () => zoom(1)); $('zout').addEventListener('click', () => zoom(-1));
-const mapRO = new ResizeObserver(() => drawMap()); mapRO.observe($('map'));
 
 // ================= place search =================
 const PRESETS = [P.home, P.station, P.gym];
@@ -605,7 +633,7 @@ if (typeof TS.leave === 'string') $('tleave').value = TS.leave; drawLeave();
 function saveTrip(){ store.set('rw-trip', TS); }
 function departTime(){
   if (typeof TS.leave === 'string' && TS.leave){ const d = new Date(); const [h, m] = TS.leave.split(':').map(Number); d.setHours(h, m, 0, 0); let t = d.getTime(); if (t < Date.now() - 10 * 60000) t += 864e5; return t; }
-  return Date.now() + (TS.leave || 0) * 60000;
+  return Math.ceil((Date.now() + (TS.leave || 0) * 60000) / M5) * M5;
 }
 async function runTrip(){
   const out = $('tout'); const a = TS.from, b = TS.to;
@@ -620,7 +648,7 @@ async function runTrip(){
     const mc = co[Math.floor(co.length / 2)]; const mid = {lat: mc[1], lon: mc[0]};
     const res = await loadPlaces([a, mid, b]);
     const dep = departTime(); const ride = Math.max(5 * 60000, route.duration * 1000);
-    const t = {title: a.name.split(',')[0] + ' → ' + b.name.split(',')[0], sub: (route.distance / 1000).toFixed(1) + ' km · about ' + Math.round(ride / 60000) + ' min by bike', kind: 'oneway',
+    const t = {title: a.name.split(',')[0] + ' → ' + b.name.split(',')[0], day: (route.distance / 1000).toFixed(1) + ' km · about ' + Math.round(ride / 60000) + ' min by bike', sub: '', kind: 'oneway',
       s: dep, e: dep + ride, go: [dep, dep + ride], ride, from: res.places[0], mid: res.places[1], to: res.places[2], seg, toName: b.name.split(',')[0]};
     if (dep + ride > res.places[0].end) throw new Error('That is beyond the 3-day forecast');
     out.innerHTML = renderTrip(t) + (res.radarFail ? '<p class="err">Radar could not load; using the forecast only.</p>' : '');
@@ -637,14 +665,13 @@ function route(){
   Object.keys(VIEWS).forEach(n => { $('v-' + n).hidden = n !== k; });
   document.querySelectorAll('nav.tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.v === k ? 'page' : 'false'));
   $('title').textContent = VIEWS[k][0]; VIEWS[k][1]();
-  if (k === 'rides') requestAnimationFrame(drawMap);
+  if (k === 'rides' && LM) requestAnimationFrame(() => LM.invalidateSize());
 }
 addEventListener('hashchange', route);
 $('refresh').addEventListener('click', () => VIEWS[cur][1]());
 let lastAuto = Date.now();
 const auto = () => { if (!document.hidden && Date.now() - lastAuto > 4 * 60000 && cur !== 'trip'){ lastAuto = Date.now(); VIEWS[cur][1](); } };
 document.addEventListener('visibilitychange', auto); setInterval(auto, 60000);
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawMap);
 route();
 }
 </script>
