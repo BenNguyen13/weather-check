@@ -7,6 +7,8 @@
 <meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ride weather">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23151515'/%3E%3Cpath d='M14 40c0-9 7-15 15-15 2-6 8-9 13-9 8 0 13 6 13 13 0 6-4 11-11 11z' fill='%23ededed'/%3E%3Cpath d='M22 46l-3 8M33 46l-3 8M44 46l-3 8' stroke='%23f05a14' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 <title>Ride weather</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -128,6 +130,27 @@ details li b{font-weight:700}
 .tl .wd{font-size:12px;white-space:nowrap}
 .tl .wd em{display:block;font-style:normal;font-size:11px;color:var(--mute)}
 .tl .ph{grid-row:3;height:20px;border-radius:6px;background:var(--chip);font-size:11px;font-weight:700;color:var(--mute);display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+button.icon{width:40px;padding:0;display:grid;place-items:center}
+.alert{background:color-mix(in srgb,var(--acc) 14%,var(--card));border-radius:14px;padding:12px 14px;display:grid;gap:4px}
+.alert b{font-size:15px;color:var(--ink)}
+.alert p{margin:0;font-size:14px}
+.alert small{font-size:12px;color:var(--mute)}
+.alert.in{margin-top:12px}
+.sum{margin:12px 0 0;display:grid;gap:4px;font-size:15px}
+.sum b{font-weight:700}
+.nextrain{margin:10px 0 0;font-size:15px}
+.dtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
+.dt{background:var(--chip);border-radius:12px;padding:10px 12px;display:grid;gap:2px}
+.dt h3{margin:0;font-size:12px;font-weight:600;color:var(--mute)}
+.dt .v{font-size:20px;font-weight:800;font-stretch:108%;line-height:1.15}
+.dt p{margin:0;font-size:13px;color:var(--mute)}
+details.day{border-top:1px solid var(--line)}
+details.day summary{list-style:none;cursor:pointer}
+details.day summary::-webkit-details-marker{display:none}
+details.day summary.row{border-top:0}
+details.day[open] summary .t::after{content:" ▴";color:var(--mute)}
+details.day .hours{margin:0 0 10px}
+.favbtn{float:right;min-height:34px;padding:4px 12px;font-size:13px}
 .err{color:var(--acc);font-size:14px;margin:8px 0 0}
 .empty{color:var(--mute)}
 .field{display:grid;gap:6px;position:relative}
@@ -153,7 +176,7 @@ details li b{font-weight:700}
 .row .rr small{color:var(--mute)}
 .row .wd{font-size:14px;text-align:right;white-space:nowrap}
 .row .wd small{color:var(--mute)}
-.days .row{grid-template-columns:3.4em 28px 5.6em minmax(0,1fr) auto}
+.days .row{grid-template-columns:3.4em 28px 5.6em minmax(0,1fr) auto;padding:10px 0}
 .ico{width:28px;height:28px;color:var(--mute)}
 .arrow{width:14px;height:14px;vertical-align:-2px;margin-right:3px}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -169,10 +192,17 @@ footer{font-size:13px;color:var(--mute);margin-top:18px}
 <main>
 <header>
   <h1 id="title">Home</h1>
-  <div class="upd"><span id="upd">Loading…</span><button id="refresh" type="button">Refresh</button></div>
+  <div class="upd"><span id="upd">Loading…</span><button id="refresh" type="button">Refresh</button><button id="setbtn" type="button" class="icon" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
 </header>
+<div class="panel stack" id="settings" hidden style="margin-bottom:14px">
+  <div class="field"><label>Wind speed in</label><div class="chips" id="swind"></div></div>
+  <div class="field"><label>Look</label><div class="chips" id="stheme"></div></div>
+  <div class="field"><label>Saved places</label><div class="chips" id="sfavs"></div></div>
+  <p class="key">Install as an app: in Chrome tap ⋮ then <b>Add to Home screen</b>; on iPhone tap Share then <b>Add to Home Screen</b>. It then opens full screen with its own icon.</p>
+</div>
 
 <section id="v-rides" class="stack">
+  <div id="alerts"></div>
   <div class="panel">
     <h2>Rain radar around you</h2>
     <p class="big" id="nowtxt">Loading…</p>
@@ -257,6 +287,25 @@ async function jget(u, tries = 2){
 const imgSrc = u => window.__img ? window.__img(u) : u;
 function rainWord(mm){ if (mm < 0.1) return 'dry'; if (mm < 0.5) return 'drizzle'; if (mm < 2) return 'light rain'; if (mm < 5) return 'rain'; if (mm < 10) return 'heavy rain'; return 'downpour'; }
 function windWord(k){ if (k < 12) return 'light wind'; if (k < 20) return 'breezy'; if (k < 29) return 'fresh wind'; if (k < 39) return 'strong wind'; if (k < 50) return 'very strong wind'; return 'gale'; }
+const SET = Object.assign({wind: 'kmh', theme: 'auto'}, store.get('rw-set') || {});
+function applyTheme(){ if (SET.theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = SET.theme; }
+if (SET.theme !== 'auto') applyTheme();
+const BFT = [1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118];
+const wf = k => SET.wind === 'bft' ? String(BFT.filter(x => k >= x).length) : SET.wind === 'ms' ? String(Math.round(k / 3.6)) : String(Math.round(k));
+const WU = () => SET.wind === 'bft' ? 'Bft' : SET.wind === 'ms' ? 'm/s' : 'km/h';
+// Sunrise and sunset (NOAA sunrise equation), for the date of ts.
+function sunTimes(ts, lat, lon){
+  const d = new Date(ts); const day0 = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+  const n = Math.round((day0 - Date.UTC(2000, 0, 1, 12)) / 864e5);
+  const Js = n - lon / 360; const M = (357.5291 + 0.98560028 * Js) % 360, Mr = M * Math.PI / 180;
+  const C = 1.9148 * Math.sin(Mr) + 0.02 * Math.sin(2 * Mr) + 0.0003 * Math.sin(3 * Mr);
+  const lam = ((M + C + 180 + 102.9372) % 360) * Math.PI / 180;
+  const Jt = 2451545 + Js + 0.0053 * Math.sin(Mr) - 0.0069 * Math.sin(2 * lam);
+  const dec = Math.asin(Math.sin(lam) * Math.sin(23.4397 * Math.PI / 180)); const la = lat * Math.PI / 180;
+  const w = Math.acos(Math.max(-1, Math.min(1, (Math.sin(-0.833 * Math.PI / 180) - Math.sin(la) * Math.sin(dec)) / (Math.cos(la) * Math.cos(dec))))) * 180 / Math.PI;
+  const ms = J => (J - 2440587.5) * 864e5; return [ms(Jt - w / 360), ms(Jt + w / 360)];
+}
+const inDark = (a, b) => { const [r, st] = sunTimes(a, P.home.lat, P.home.lon); return a < r + 10 * 60000 || b > st - 10 * 60000; };
 const DIRS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 const compass = d => DIRS[Math.round(d / 22.5) % 16];
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -389,7 +438,7 @@ function strip(t, pl, now){
   return '<div class="strip"><div class="bars" style="height:56px">' + bars + nowLine + '</div><div class="phases">' + ph.map(x => '<span class="ph-' + x.p + '" style="flex:' + x.n + '"></span>').join('') + '</div><div class="ticks">' + [sA, (sA + sB) / 2, sB - M5].map(x => '<span>' + hm(fl5(x)) + '</span>').join('') + '</div></div>';
 }
 const r30 = t => Math.round(t / (30 * 60000)) * 30 * 60000;
-const detailRide = (lab, r) => '<li><b>' + esc(lab) + ' ' + hm(r.a) + '–' + hm(r.b) + ':</b> ' + esc(rainSpan(r)) + ', air ' + Math.round(r.w.t) + '°, feels ' + Math.round(r.feel) + '° on the bike, ' + Math.round(r.w.ws) + ' km/h ' + windDir(r.hw) + 'wind (' + compass(r.w.dir) + '), gusts ' + Math.round(r.w.gust) + '</li>';
+const detailRide = (lab, r) => '<li><b>' + esc(lab) + ' ' + hm(r.a) + '–' + hm(r.b) + ':</b> ' + esc(rainSpan(r)) + ', air ' + Math.round(r.w.t) + '°, feels ' + Math.round(r.feel) + '° on the bike, ' + wf(r.w.ws) + ' ' + WU() + ' ' + windDir(r.hw) + 'wind (' + compass(r.w.dir) + '), gusts ' + wf(r.w.gust) + '</li>';
 // One column of the forecast strip. c: {t (label time), a, b (period), mark, ride (rideInfo or null)}
 function tcol(c, pl){
   const rain = c.ride ? c.ride.rain : rainOver(pl, c.a, c.b);
@@ -400,7 +449,7 @@ function tcol(c, pl){
     '<div class="tc' + (c.mark ? ' on' : '') + '"><span class="t">' + hm(c.t).replace(/^0/, '') + '</span>' +
     '<span class="rbar"><i style="height:' + barH(mm).toFixed(0) + '%;background:' + (mm >= 0.1 ? heat(mm) : 'transparent') + '"></i></span><span class="mm">' + (mm >= 0.1 ? (mm < 1 ? mm.toFixed(1) : Math.round(mm)) : '') + '</span>' +
     '<b class="tp">' + Math.round(w.t) + '°</b><small>' + small + '</small>' +
-    '<span class="wd">' + arrowSvg(w.dir) + Math.round(w.ws) + (c.ride ? '<em>' + windDir(c.ride.hw) + '</em>' : '') + '</span></div>';
+    '<span class="wd">' + arrowSvg(w.dir) + wf(w.ws) + (c.ride ? '<em>' + windDir(c.ride.hw) + '</em>' : '') + '</span></div>';
 }
 function timeline(cols, pl, phases){
   let html = cols.map(c => tcol(c, pl)).join('');
@@ -456,22 +505,23 @@ function renderTrip(t){
   const warn = []; const maxG = Math.max(...rides.map(r => r.w.gust)); const minFeel = Math.min(...rides.map(r => r.feel));
   if (icy) warn.push('Slippery: wet road near freezing');
   else if (road.wet && t.kind !== 'window') warn.push('Road wet when you leave');
-  if (maxG >= 45) warn.push('Gusts up to ' + Math.round(maxG) + ' km/h');
+  if (maxG >= 45) warn.push('Gusts up to ' + wf(maxG) + ' ' + WU());
   else if (rides.some(r => r.hw >= 20)) warn.push('Strong headwind');
   const kit = [];
   if (rides.some(r => r.rain.max >= 0.1)) kit.push('Rain jacket'); if (rides.some(r => r.rain.max >= 2)) kit.push('Rain trousers');
   if (minFeel <= 4) kit.push(minFeel <= -2 ? 'Warm gloves + hat' : 'Gloves');
+  if (rides.some(r => inDark(r.a, r.b))) kit.push('Lights on');
   const hrs = (t.go[0] - now) / H;
   const tag = hrs < 1 / 60 ? 'now' : hrs < 1 ? 'in ' + Math.round(hrs * 60) + ' min' : hrs < 36 ? 'in ' + Math.round(hrs) + ' h' : 'in ' + Math.round(hrs / 24) + ' days · rough timing';
   return '<article class="trip panel"><div class="top"><div><div class="day">' + esc(t.day) + '</div><h3 class="name">' + esc(t.title) + ' <small>' + esc(t.sub) + '</small></h3></div><span class="tag">' + tag + '</span></div>' +
     '<p class="head">' + esc(head) + '</p>' + (warn.length ? '<p class="warn">' + esc(warn.join(' · ')) + '</p>' : '') +
     tl + '<p class="key">' + esc(key) + '</p>' +
     (kit.length ? '<div class="kit">' + kit.map(k => '<span>' + esc(k) + '</span>').join('') + '</div>' : '') +
-    '<details><summary>Details</summary><ul>' + det.join('') + '<li class="tag">' + (hrs < 2 ? 'Rain from radar (5-minute steps).' : 'Rain from the 15-minute forecast' + (hrs >= 36 ? '; timing this far ahead is rough.' : '.')) + ' Wind in km/h; arrow points where the wind blows to.</li></ul>' + strip(t, pl, now) + '</details></article>';
+    '<details><summary>Details</summary><ul>' + det.join('') + '<li class="tag">' + (hrs < 2 ? 'Rain from radar (5-minute steps).' : 'Rain from the 15-minute forecast' + (hrs >= 36 ? '; timing this far ahead is rough.' : '.')) + ' Wind in ' + WU() + '; arrow points where the wind blows to.</li></ul>' + strip(t, pl, now) + '</details></article>';
 }
 
 // ================= My rides =================
-let R = null, lastOk = 0;
+let R = null, lastOk = 0, LASTTRIP = null;
 function upcoming(kind, max){
   const now = Date.now(); const horizon = Math.min(...Object.values(R).map(x => x.end)); const list = [];
   for (let dd = 0; dd < 8; dd++){
@@ -619,11 +669,36 @@ async function geocode(q){
   if (b.status === 'fulfilled' && b.value.results) b.value.results.filter(r => r.country_code !== 'NL').forEach(r => out.push({name: [r.name, r.admin1, r.country].filter(Boolean).join(', '), lat: r.latitude, lon: r.longitude}));
   return out.slice(0, 8);
 }
+let FAVS = store.get('rw-favs') || [];
+const CHIPS = [];
+const sameP = (x, y) => x && y && Math.abs(x.lat - y.lat) < 0.005 && Math.abs(x.lon - y.lon) < 0.005;
+function drawChips(){ CHIPS.forEach(f => f()); drawSettings(); }
+function myLocation(){
+  return new Promise((ok, no) => {
+    if (!navigator.geolocation) return no(new Error('Location is not available here'));
+    navigator.geolocation.getCurrentPosition(async pos => {
+      const lat = pos.coords.latitude, lon = pos.coords.longitude; let name = 'My location';
+      try { const j = await jget('https://api.pdok.nl/bzk/locatieserver/search/v3_1/reverse?lat=' + lat.toFixed(5) + '&lon=' + lon.toFixed(5) + '&rows=1&fl=weergavenaam');
+        const d = j.response.docs[0]; if (d){ const pt = d.weergavenaam.split(', '); name = pt[0].replace(/\s+\d.*$/, '') + ', ' + pt[pt.length - 1].replace(/^\d{4}\s?[A-Z]{2}\s+/, ''); } } catch (e){}
+      ok({name, lat: r2(lat), lon: r2(lon)});
+    }, () => no(new Error('Location permission was not given')), {timeout: 12000, maximumAge: 120000});
+  });
+}
 function searchBox(inp, list, chipsEl, onPick){
-  let timer = null, seq = 0, res = [];
+  let timer = null, seq = 0, res = [], opts = [];
   const pick = p => { inp.value = p.name; list.hidden = true; onPick(p); };
-  chipsEl.innerHTML = PRESETS.map((p, i) => '<button type="button" data-i="' + i + '">' + esc(p.name) + '</button>').join('');
-  chipsEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) pick(PRESETS[+b.dataset.i]); });
+  const draw = () => {
+    opts = [{loc: true, name: 'My location'}, ...PRESETS, ...FAVS.filter(f => !PRESETS.some(p => sameP(p, f)))];
+    chipsEl.innerHTML = opts.map((p, i) => '<button type="button" data-i="' + i + '">' + (p.loc ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 2l7 19-7-4-7 4z" transform="rotate(45 12 12)"/></svg>' : '') + esc(p.name) + '</button>').join('');
+  };
+  CHIPS.push(draw); draw();
+  chipsEl.addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return; const o = opts[+b.dataset.i];
+    if (!o.loc) return pick(o);
+    b.disabled = true; b.textContent = 'Finding you…';
+    try { pick(await myLocation()); } catch (er){ list.hidden = false; list.innerHTML = '<button type="button" disabled>' + esc(er.message) + '</button>'; }
+    draw();
+  });
   inp.addEventListener('focus', () => inp.select());
   inp.addEventListener('input', () => {
     clearTimeout(timer); const q = inp.value.trim(); if (q.length < 2){ list.hidden = true; return; }
@@ -641,49 +716,162 @@ function searchBox(inp, list, chipsEl, onPick){
 let FP = store.get('rw-fplace') || P.home;
 function fcURL(p){
   return 'https://api.open-meteo.com/v1/forecast?latitude=' + r2(p.lat) + '&longitude=' + r2(p.lon) +
-    '&current=temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m' +
+    '&current=temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,visibility' +
     '&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m' +
-    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant&forecast_days=7&timezone=auto';
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,sunrise,sunset,daylight_duration,uv_index_max' +
+    '&past_days=1&forecast_days=7&timezone=auto';
 }
-function forecastHTML(title, j, rad){
-  const c = j.current, h = j.hourly, d = j.daily;
-  let html = '<div class="panel"><h2>' + esc(title) + '</h2><div class="now" style="margin-top:8px"><span class="temp">' + Math.round(c.temperature_2m) + '°</span><div class="side">' +
-    '<p class="c">' + esc(codeWord(c.weather_code)) + '</p><p>Feels like <b>' + Math.round(c.apparent_temperature) + '°</b></p>' +
-    '<p>' + arrowSvg(c.wind_direction_10m) + compass(c.wind_direction_10m) + ' <b>' + Math.round(c.wind_speed_10m) + ' km/h</b>, gusts ' + Math.round(c.wind_gusts_10m) + '</p>' +
-    '<p>' + (c.precipitation >= 0.05 ? rainTag(c.precipitation.toFixed(1) + ' mm last hour', c.precipitation) : rainTag('No rain now', 0)) + '</p></div></div>';
-  if (rad){ const start = fl5(Date.now()); let b = '', wet = false; for (let i = 0; i < 24; i++){ const k = start + i * M5; const mm = rad.has(k) ? rad.get(k) : 0; if (mm >= 0.1) wet = true; b += bar(mm, 'r', false); }
-    html += wet ? '<h2 style="margin-top:16px">Rain next 2 hours · radar</h2><div class="bars" style="height:60px;margin-top:6px">' + b + '</div><div class="ticks">' + [0, 12, 23].map(i => '<span>' + (i ? hm(start + i * M5) : 'now') + '</span>').join('') + '</div>' : '<p style="margin:12px 0 0">' + rainTag('Dry for the next 2 hours', 0) + '</p>'; }
-  let i0 = h.time.findIndex(s => s >= c.time.slice(0, 13)); if (i0 < 0) i0 = 0;
-  html += '<h2 style="margin-top:18px">Next 24 hours</h2><div class="hours">';
-  for (let i = i0; i < Math.min(h.time.length, i0 + 24); i++){
+const aqURL = p => 'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' + r2(p.lat) + '&longitude=' + r2(p.lon) + '&current=european_aqi,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen&timezone=auto';
+const dayLbl = s => new Date(s.slice(0, 10) + 'T12:00').toLocaleDateString('en-GB', {weekday: 'short'});
+const hh = s => s.slice(11, 16);
+// Heads-up alerts from the forecast itself (not official warnings), next 48 hours
+function headsUp(h, i0){
+  const out = [], seen = {};
+  const add = (k, txt, i) => { if (!seen[k]){ seen[k] = 1; out.push({txt, when: (i === i0 ? 'now' : dayLbl(h.time[i]) + ' ' + hh(h.time[i]))}); } };
+  for (let i = i0; i < Math.min(h.time.length, i0 + 48); i++){
+    const g = h.wind_gusts_10m[i], pr = h.precipitation[i], T = h.temperature_2m[i], c = h.weather_code[i];
+    if (g >= 75) add('g', 'Severe gusts up to ' + wf(Math.max(...h.wind_gusts_10m.slice(i, i0 + 48))) + ' ' + WU(), i);
+    else if (g >= 60) add('g', 'Strong gusts up to ' + wf(Math.max(...h.wind_gusts_10m.slice(i, i0 + 48))) + ' ' + WU(), i);
+    if (pr >= 4) add('r', 'Heavy rain, ' + pr.toFixed(0) + ' mm in an hour', i);
+    if (c >= 95) add('t', 'Thunderstorms', i);
+    if ((c >= 71 && c <= 77) || c === 85 || c === 86) add('s', 'Snow', i);
+    const wet = h.precipitation.slice(Math.max(0, i - 3), i + 1).some(x => x >= 0.1);
+    if (T <= 0.5 && wet) add('i', 'Slippery roads possible (wet and freezing)', i);
+    else if (T <= 0 && !seen.f) add('f', 'Frost, ' + Math.round(Math.min(...h.temperature_2m.slice(i, i0 + 24))) + '° lowest', i);
+  }
+  return out;
+}
+function alertHTML(list, cls){
+  if (!list.length) return '';
+  return '<div class="alert ' + (cls || '') + '">' + list.map(a => '<p><b>' + esc(a.txt) + '</b> · ' + esc(a.when) + '</p>').join('') + '<small>Heads-up from the forecast, not an official KNMI warning.</small></div>';
+}
+function periodText(h, a, b){
+  if (b <= a) return '';
+  const T = h.temperature_2m.slice(a, b), W = h.wind_speed_10m.slice(a, b), G = h.wind_gusts_10m.slice(a, b);
+  let rain = []; for (let i = a; i < b; i++) if (h.precipitation[i] >= 0.1) rain.push(i);
+  let r;
+  if (!rain.length) r = 'dry';
+  else if (rain.length >= (b - a) * 0.7) r = rainWord(Math.max(...rain.map(i => h.precipitation[i]))) + ' most of the time';
+  else { const f = rain[0], l = rain[rain.length - 1]; r = rainWord(Math.max(...rain.map(i => h.precipitation[i]))) + ' ' + hh(h.time[f]) + '–' + (h.time[l + 1] ? hh(h.time[l + 1]) : 'late'); }
+  const w = Math.max(...W), g = Math.max(...G);
+  const lo = Math.round(Math.min(...T)), hi = Math.round(Math.max(...T));
+  return r + ', ' + (lo === hi ? hi : lo + '–' + hi) + '°' + (w >= 20 || g >= 45 ? ', ' + windWord(w) + (g >= 45 ? ' (gusts ' + wf(g) + ')' : '') : '');
+}
+const uvWord = u => u < 3 ? 'Low' : u < 6 ? 'Moderate' : u < 8 ? 'High' : u < 11 ? 'Very high' : 'Extreme';
+const aqiWord = a => a <= 20 ? 'Good' : a <= 40 ? 'Fair' : a <= 60 ? 'Moderate' : a <= 80 ? 'Poor' : a <= 100 ? 'Very poor' : 'Extremely poor';
+function hourCols(h, a, b){
+  let html = '';
+  for (let i = a; i < b; i++){
     const pr = h.precipitation[i];
     html += '<div class="hr"><span class="t">' + h.time[i].slice(11, 13) + '</span>' + icon(h.weather_code[i]) +
       '<b class="tp">' + Math.round(h.temperature_2m[i]) + '°</b><small>' + Math.round(h.apparent_temperature[i]) + '°</small>' +
       '<span class="rbar"><i style="height:' + barH(pr).toFixed(0) + '%;background:' + (pr >= 0.1 ? heat(pr) : 'transparent') + '"></i></span><span class="mm">' + (pr >= 0.1 ? pr.toFixed(1) : '') + '</span>' +
-      '<span class="wd">' + arrowSvg(h.wind_direction_10m[i]) + Math.round(h.wind_speed_10m[i]) + '</span></div>';
+      '<span class="wd">' + arrowSvg(h.wind_direction_10m[i]) + wf(h.wind_speed_10m[i]) + '</span></div>';
   }
-  html += '</div><p class="key">Big: temperature · small: feels like · bar: rain mm · arrow: wind km/h</p></div>';
+  return '<div class="hours">' + html + '</div>';
+}
+// p: place, j: forecast, rad: radar Map or null, aq: air quality or null, opts: {fav}
+function forecastHTML(title, j, rad, aq, opts){
+  opts = opts || {};
+  const c = j.current, h = j.hourly, d = j.daily;
+  const today = c.time.slice(0, 10);
+  let i0 = h.time.findIndex(s => s >= c.time.slice(0, 13)); if (i0 < 0) i0 = 0;
+  const endToday = h.time.findIndex(s => s.slice(0, 10) > today);
+  const tmr = endToday >= 0 ? endToday : h.time.length;
+  const dToday = d.time.indexOf(today);
+  // now
+  let html = '<div class="panel">' + (opts.fav ? '<button type="button" class="favbtn" id="favbtn">' + (opts.fav === 'on' ? '★ Saved' : '☆ Save place') + '</button>' : '') + '<h2>' + esc(title) + '</h2>' +
+    (opts.alerts !== false ? alertHTML(headsUp(h, i0), 'in') : '') +
+    '<div class="now" style="margin-top:10px"><span class="temp">' + Math.round(c.temperature_2m) + '°</span><div class="side">' +
+    '<p class="c">' + esc(codeWord(c.weather_code)) + '</p><p>Feels like <b>' + Math.round(c.apparent_temperature) + '°</b></p>' +
+    '<p>' + arrowSvg(c.wind_direction_10m) + compass(c.wind_direction_10m) + ' <b>' + wf(c.wind_speed_10m) + ' ' + WU() + '</b>, gusts ' + wf(c.wind_gusts_10m) + '</p>' +
+    '<p>' + (c.precipitation >= 0.05 ? rainTag(c.precipitation.toFixed(1) + ' mm last hour', c.precipitation) : rainTag('No rain now', 0)) + '</p></div></div>';
+  // compared with yesterday, summaries
+  const yi = i0 - 24; let vs = '';
+  if (yi >= 0){ const df = Math.round(c.temperature_2m - h.temperature_2m[yi]); vs = Math.abs(df) < 1 ? 'Same temperature as yesterday at this time' : Math.abs(df) + '° ' + (df > 0 ? 'warmer' : 'colder') + ' than yesterday at this time'; }
+  const restToday = periodText(h, i0, tmr), tomorrow = periodText(h, tmr + 6, Math.min(h.time.length, tmr + 24));
+  html += '<div class="sum">' + (restToday ? '<span><b>Rest of today:</b> ' + esc(restToday) + '</span>' : '') + (tomorrow ? '<span><b>Tomorrow:</b> ' + esc(tomorrow) + '</span>' : '') + (vs ? '<span class="tag">' + esc(vs) + '</span>' : '') + '</div>';
+  // next rain
+  let nr = '';
+  if (rad){ const start = fl5(Date.now()); for (let k = 0; k < 24; k++){ const t = start + k * M5; if ((rad.get(t) || 0) >= 0.1){ nr = k === 0 ? 'Raining now (radar)' : 'Rain from ' + hm(t) + ' (radar)'; break; } } }
+  if (!nr){ for (let i = i0 + 1; i < h.time.length; i++) if (h.precipitation[i] >= 0.1){ nr = 'Next rain: ' + (i < tmr ? 'today' : dayLbl(h.time[i])) + ' ' + hh(h.time[i]) + ', ' + rainWord(h.precipitation[i]); break; } }
+  if (!nr) nr = 'No rain in the next 7 days';
+  let tot = 0; for (let i = i0; i < Math.min(h.time.length, i0 + 24); i++) tot += h.precipitation[i];
+  html += '<p class="nextrain">' + rainTag(nr, nr.startsWith('No') ? 0 : 1) + ' <span class="tag">· ' + (tot >= 0.1 ? tot.toFixed(1) + ' mm in the next 24 h' : 'dry next 24 h') + '</span></p>';
+  if (rad){ const start = fl5(Date.now()); let b = '', wet = false; for (let k = 0; k < 24; k++){ const mm = rad.get(start + k * M5) || 0; if (mm >= 0.1) wet = true; b += bar(mm, 'r', false); }
+    if (wet) html += '<div class="bars" style="height:56px;margin-top:10px">' + b + '</div><div class="ticks">' + [0, 12, 23].map(k => '<span>' + (k ? hm(start + k * M5) : 'now') + '</span>').join('') + '</div>'; }
+  html += '<h2 style="margin-top:18px">Next 24 hours</h2>' + hourCols(h, i0, Math.min(h.time.length, i0 + 24)) +
+    '<p class="key">Big: temperature · small: feels like · bar: rain mm · arrow: wind ' + WU() + '</p></div>';
+  // today's details
+  if (dToday >= 0){
+    const rise = d.sunrise[dToday], set = d.sunset[dToday], dl = d.daylight_duration[dToday], uv = d.uv_index_max[dToday];
+    const tiles = [];
+    tiles.push('<div class="dt"><h3>Daylight</h3><span class="v">' + hh(rise) + '–' + hh(set) + '</span><p>' + Math.floor(dl / 3600) + ' h ' + Math.round(dl % 3600 / 60) + ' min of light</p></div>');
+    if (uv != null) tiles.push('<div class="dt"><h3>UV today</h3><span class="v">' + uvWord(uv) + '</span><p>max ' + uv.toFixed(0) + (uv >= 3 ? ', use sunscreen' : '') + '</p></div>');
+    if (aq && aq.current){
+      const q = aq.current; if (q.european_aqi != null) tiles.push('<div class="dt"><h3>Air quality</h3><span class="v">' + aqiWord(q.european_aqi) + '</span><p>European AQI ' + Math.round(q.european_aqi) + '</p></div>');
+      const PL = [['alder', 'Alder'], ['birch', 'Birch'], ['grass', 'Grass'], ['mugwort', 'Mugwort'], ['olive', 'Olive'], ['ragweed', 'Ragweed']].map(([k, n]) => [n, q[k + '_pollen']]).filter(x => x[1] != null);
+      if (PL.length){ const top = PL.sort((x, y) => y[1] - x[1])[0]; const v = top[1];
+        tiles.push('<div class="dt"><h3>Pollen</h3><span class="v">' + (v < 1 ? 'None' : v < 10 ? 'Low' : v < 50 ? 'Moderate' : 'High') + '</span><p>' + (v < 1 ? 'nothing in the air' : esc(top[0]) + ', ' + Math.round(v) + ' grains/m³') + '</p></div>'); }
+    }
+    if (c.visibility != null){ const km = c.visibility / 1000; tiles.push('<div class="dt"><h3>Visibility</h3><span class="v">' + (km < 1 ? 'Fog' : km < 5 ? 'Hazy' : 'Clear') + '</span><p>' + (km < 10 ? km.toFixed(1) : Math.round(km)) + ' km</p></div>'); }
+    html += '<div class="panel"><h2>Today</h2><div class="dtiles">' + tiles.join('') + '</div></div>';
+  }
+  // 7 days, tap for hours
   html += '<div class="panel days"><h2>Next 7 days</h2><div class="rows">';
   d.time.forEach((s, i) => {
-    const dn = i === 0 ? 'Today' : new Date(s + 'T12:00').toLocaleDateString('en-GB', {weekday: 'short'}); const ps = d.precipitation_sum[i], pp = d.precipitation_probability_max[i];
-    html += '<div class="row"><span class="t">' + dn + '</span>' + icon(d.weather_code[i]) +
+    if (s < today) return;
+    const dn = s === today ? 'Today' : dayLbl(s); const ps = d.precipitation_sum[i], pp = d.precipitation_probability_max[i];
+    const a = h.time.findIndex(x => x.slice(0, 10) === s), bb = a < 0 ? -1 : h.time.findIndex((x, k) => k > a && x.slice(0, 10) !== s);
+    const from = s === today ? i0 : a, to = bb < 0 ? h.time.length : bb;
+    html += '<details class="day"><summary class="row"><span class="t">' + dn + '</span>' + icon(d.weather_code[i]) +
       '<span class="tp">' + Math.round(d.temperature_2m_max[i]) + '° <small>low ' + Math.round(d.temperature_2m_min[i]) + '°</small></span>' +
       '<span class="rr">' + (ps >= 0.2 ? rainTag(ps.toFixed(1) + ' mm', ps / 4) : '<small>dry</small>') + (pp != null && pp >= 10 ? ' <small>' + pp + '%</small>' : '') + '</span>' +
-      '<span class="wd">' + arrowSvg(d.wind_direction_10m_dominant[i]) + Math.round(d.wind_speed_10m_max[i]) + ' <small>(' + Math.round(d.wind_gusts_10m_max[i]) + ')</small></span></div>';
+      '<span class="wd">' + arrowSvg(d.wind_direction_10m_dominant[i]) + wf(d.wind_speed_10m_max[i]) + ' <small>(' + wf(d.wind_gusts_10m_max[i]) + ')</small></span></summary>' +
+      (a >= 0 ? hourCols(h, from, to) : '') + '</details>';
   });
-  return html + '</div><p class="key">Wind km/h, gusts in brackets</p></div>';
+  return html + '</div><p class="key">Tap a day for its hours · wind ' + WU() + ', gusts in brackets</p></div>';
+}
+const CACHE = {};
+function drawHome(){
+  const k = CACHE.home; if (!k) return;
+  $('homefc').innerHTML = forecastHTML('Weather at home', k.j, null, k.aq, {alerts: false});
+  const i0 = Math.max(0, k.j.hourly.time.findIndex(s => s >= k.j.current.time.slice(0, 13)));
+  $('alerts').innerHTML = alertHTML(headsUp(k.j.hourly, i0));
 }
 async function loadHomeForecast(){
-  try { const j = await jget(fcURL(P.home)); $('homefc').innerHTML = forecastHTML('Weather at home', j, null); }
+  try { const [j, aq] = await Promise.all([jget(fcURL(P.home)), jget(aqURL(P.home)).catch(() => null)]); CACHE.home = {j, aq}; drawHome(); }
   catch (e){ if (!$('homefc').innerHTML) $('homefc').innerHTML = '<p class="err">Weather at home could not load. Press Refresh.</p>'; }
 }
+function drawForecast(){
+  const k = CACHE.fc; if (!k) return; const p = k.p;
+  $('fout').innerHTML = forecastHTML(p.name + ' · now', k.j, k.rad, k.aq, {fav: FAVS.some(f => sameP(f, p)) || PRESETS.some(f => sameP(f, p)) ? 'on' : 'off'});
+  const fb = $('favbtn'); if (fb) fb.addEventListener('click', () => {
+    if (PRESETS.some(f => sameP(f, p))) return;
+    const i = FAVS.findIndex(f => sameP(f, p)); if (i >= 0) FAVS.splice(i, 1); else FAVS.push({name: p.name, lat: p.lat, lon: p.lon});
+    store.set('rw-favs', FAVS); drawChips(); drawForecast();
+  });
+}
 async function loadForecast(){
-  const p = FP; $('fq').value = p.name; $('fout').innerHTML = '<p class="empty">Loading ' + esc(p.name) + '…</p>'; $('upd').textContent = 'Updating…';
+  const p = FP; $('fq').value = p.name; if (!CACHE.fc || !sameP(CACHE.fc.p, p)) $('fout').innerHTML = '<p class="empty">Loading ' + esc(p.name) + '…</p>'; $('upd').textContent = 'Updating…';
   try {
-    const [j, rad] = await Promise.all([jget(fcURL(p)), getRadar(p).catch(() => null)]);
-    $('fout').innerHTML = forecastHTML(p.name + ' · now', j, rad); $('upd').textContent = 'Updated ' + hm(Date.now());
+    const [j, rad, aq] = await Promise.all([jget(fcURL(p)), getRadar(p).catch(() => null), jget(aqURL(p)).catch(() => null)]);
+    CACHE.fc = {p, j, rad, aq}; drawForecast(); $('upd').textContent = 'Updated ' + hm(Date.now());
   } catch (e){ $('fout').innerHTML = '<p class="err">Could not load the forecast for ' + esc(p.name) + '. Check your connection and press Refresh.</p>'; $('upd').textContent = 'Offline'; }
 }
+// ================= Settings =================
+function drawSettings(){
+  const ch = (id, list, cur) => { $(id).innerHTML = list.map(([v, l]) => '<button type="button" data-v="' + v + '" aria-pressed="' + (cur === v) + '">' + l + '</button>').join(''); };
+  ch('swind', [['kmh', 'km/h'], ['bft', 'Beaufort'], ['ms', 'm/s']], SET.wind);
+  ch('stheme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], SET.theme);
+  $('sfavs').innerHTML = FAVS.length ? FAVS.map((f, i) => '<button type="button" data-i="' + i + '" aria-label="Remove ' + esc(f.name) + '">' + esc(f.name) + ' ✕</button>').join('') : '<span class="key" style="margin:0">None yet. Use ☆ Save place in the Forecast tab.</span>';
+}
+function rerender(){ renderRides(); if (R) renderNow(); drawHome(); drawForecast(); if ($('tout').innerHTML && LASTTRIP) $('tout').innerHTML = renderTrip(LASTTRIP); }
+$('swind').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; SET.wind = b.dataset.v; store.set('rw-set', SET); drawSettings(); rerender(); });
+$('stheme').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; SET.theme = b.dataset.v; store.set('rw-set', SET); applyTheme(); drawSettings(); });
+$('sfavs').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return; FAVS.splice(+b.dataset.i, 1); store.set('rw-favs', FAVS); drawChips(); drawForecast(); });
+$('setbtn').addEventListener('click', () => { const o = $('settings').hidden; $('settings').hidden = !o; $('setbtn').setAttribute('aria-expanded', String(o)); if (o) drawSettings(); });
+drawSettings();
 searchBox($('fq'), $('fqr'), $('fchips'), p => { FP = {name: p.name, lat: p.lat, lon: p.lon}; store.set('rw-fplace', FP); loadForecast(); });
 
 // ================= Trip =================
@@ -717,7 +905,7 @@ async function runTrip(){
     const t = {title: a.name.split(',')[0] + ' → ' + b.name.split(',')[0], day: (route.distance / 1000).toFixed(1) + ' km · about ' + Math.round(ride / 60000) + ' min by bike', sub: '', kind: 'oneway',
       s: dep, e: dep + ride, go: [dep, dep + ride], ride, from: res.places[0], mid: res.places[1], to: res.places[2], seg, toName: b.name.split(',')[0]};
     if (dep + ride > res.places[0].end) throw new Error('That is beyond the 3-day forecast');
-    out.innerHTML = renderTrip(t) + (res.radarFail ? '<p class="err">Radar could not load; using the forecast only.</p>' : '');
+    LASTTRIP = t; out.innerHTML = renderTrip(t) + (res.radarFail ? '<p class="err">Radar could not load; using the forecast only.</p>' : '');
     $('upd').textContent = 'Updated ' + hm(Date.now());
   } catch (e){ out.innerHTML = '<p class="err">' + esc(e.message || 'Something went wrong') + '. Try again or pick other places.</p>'; $('upd').textContent = 'Offline'; }
 }
