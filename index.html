@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1722">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ride weather">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1722'/%3E%3Cpath d='M14 40c0-9 7-15 15-15 2-6 8-9 13-9 8 0 13 6 13 13 0 6-4 11-11 11z' fill='%23e6eef5'/%3E%3Cpath d='M22 46l-3 8M33 46l-3 8M44 46l-3 8' stroke='%233aa0ff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<title>Ride weather</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, read in 5 seconds on a phone before leaving
+   IDEA a station departure board for your own rides: each trip a row with its verdict
+   PICTURE rain bars per 5 minutes, radar for the next 2h, drawn large; per trip a strip with ride phases
+   COLOUR night blue ground, rain blue, wind orange, dry green
+   TYPE Archivo wide 800 + Archivo
+   LAYOUT one column on phone; on laptop radar left, trips right */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1722);--card:light-dark(#f2f5f8,#14222f);--ink:light-dark(#0e1c27,#e8eff5);--mute:light-dark(#566573,#93a4b3);--line:light-dark(#d9e0e6,#243545);--rain:light-dark(#1769d6,#3aa0ff);--wind:light-dark(#c4500b,#ff8a3d);--dry:light-dark(#21813a,#4cc46b);--warn:light-dark(#b42318,#ff6b5e)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));padding-bottom:max(32px,env(safe-area-inset-bottom,0px))}
+header{display:flex;align-items:end;justify-content:space-between;gap:12px;padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-bottom:12px;flex-wrap:wrap}
+h1{font-size:clamp(28px,6vw,40px);font-weight:800;font-stretch:118%;letter-spacing:-.02em;line-height:1.05;margin:0}
+.upd{color:var(--mute);font-size:14px;display:flex;gap:10px;align-items:center}
+button{font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+button:active{transform:translateY(1px)}
+.wrap{display:grid;gap:20px;max-width:1240px}
+@media(min-width:960px){.wrap{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}.now{position:sticky;top:16px}}
+.panel{background:var(--card);border-radius:16px;padding:18px}
+.now h2,.trip h2{margin:0;font-size:15px;font-weight:600;color:var(--mute)}
+.big{font-size:clamp(24px,5.4vw,32px);font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.1;margin:6px 0 14px}
+.bars{display:flex;align-items:flex-end;gap:2px;height:150px;border-bottom:1px solid var(--line);position:relative}
+.bars i{flex:1;background:var(--rain);border-radius:3px 3px 0 0;min-height:0}
+.bars i.m{opacity:.55}
+.bars i.dry{background:var(--line);height:3px!important;border-radius:2px}
+.bars i.past{opacity:.3}
+.nowline{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.7}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:4px;font-variant-numeric:tabular-nums}
+.scale{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:12px}
+.scale b{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--rain);margin-right:5px;vertical-align:-1px}
+.scale b.m{opacity:.55}
+.trips{display:grid;gap:16px}
+.trip .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.trip .when{font-size:20px;font-weight:800;font-stretch:112%;letter-spacing:-.01em}
+.tag{font-size:13px;color:var(--mute);white-space:nowrap}
+.verdict{font-size:18px;line-height:1.4;margin:8px 0 14px;font-weight:500}
+.verdict .w{color:var(--rain);font-weight:700}
+.verdict .d{color:var(--dry);font-weight:700}
+.verdict .x{color:var(--wind);font-weight:700}
+.verdict .r{color:var(--warn);font-weight:700}
+.strip .bars{height:70px}
+.phases{display:flex;gap:2px;margin-top:3px}
+.phases span{height:6px;border-radius:3px}
+.ph-before,.ph-after{background:var(--line)}
+.ph-ride{background:var(--wind)}
+.ph-in{background:var(--mute);opacity:.6}
+.cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.cell{border-top:2px solid var(--line);padding-top:8px}
+.cell.ride{border-color:var(--wind)}
+.cell h3{margin:0;font-size:14px;font-weight:600;color:var(--mute)}
+.cell .t{white-space:nowrap}
+.cell p{margin:2px 0 0;font-size:15px;line-height:1.4}
+.cell .n{font-size:22px;font-weight:800;font-stretch:110%;white-space:nowrap}
+.kit{margin-top:12px;font-size:14px;color:var(--mute)}
+.kit b{color:var(--ink);font-weight:600}
+.err{color:var(--warn);font-size:14px;margin:8px 0 0}
+.empty{color:var(--mute)}
+footer{max-width:1240px;margin-top:24px;font-size:13px;color:var(--mute)}
+footer a{color:inherit}
+@media(prefers-reduced-motion:no-preference){.bars i{transition:height .4s}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Ride weather</h1>
+  <div class="upd"><span id="upd">Loading…</span><button id="refresh" type="button">Refresh</button></div>
+</header>
+<div class="wrap">
+  <section class="now panel" aria-labelledby="nowh">
+    <h2 id="nowh">Rain at home, next 2 hours · radar</h2>
+    <p class="big" id="nowtxt">Loading…</p>
+    <div class="bars" id="nowbars" aria-hidden="true"></div>
+    <div class="ticks" id="nowticks"></div>
+    <div class="scale"><span><b></b>radar (5 min)</span><span><b class="m"></b>forecast (15 min)</span><span>bar height = how hard it rains</span></div>
+    <p class="err" id="err" hidden></p>
+  </section>
+  <section class="trips" id="trips" aria-label="Upcoming rides"><p class="empty">Loading forecast…</p></section>
+</div>
+<footer>Rain: Buienradar radar for the next 2 hours, then the KNMI Harmonie model (2.5 km, 15-minute steps) via Open-Meteo. Timing beyond about 36 hours is rough. Updates every 5 minutes while open.</footer>
+<script>
+{
+// ---------- settings ----------
+// Points are rounded to about 1 km; the radar and model grids are coarser than that.
+const P = {home:{lat:52.09,lon:4.33}, station:{lat:52.08,lon:4.32}, gym:{lat:52.09,lon:4.35}};
+// Route shape: metres ridden in each of 16 compass directions (0 = north, 22.5° steps), outbound.
+const ROUTE = {
+  station:{min:10, seg:[0,0,0,0,0,0,828,362,14,83,476,299,5,0,191,0]},
+  gym:{min:12, seg:[0,0,358,1082,6,16,648,559,54,7,127,0,0,0,14,0]}
+};
+// Weekly plan. day: 0 Sun … 6 Sat. Times are when you need to be there / leave.
+const PLAN = [
+  {days:[1,2,3,4,5], kind:'commute', name:'Ride to Den Haag Centraal', start:'06:30', end:'08:30', route:'station'},
+  {days:[2], kind:'training', name:'Badminton', start:'20:30', end:'23:00', route:'gym'},
+  {days:[4], kind:'training', name:'Badminton', start:'19:15', end:'23:00', route:'gym'}
+];
+const SHOW = 4;
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const M5 = 300000, M15 = 900000;
+const fl5 = t => Math.floor(t / M5) * M5;
+const hm = t => new Date(t).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+const dayName = t => new Date(t).toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'});
+const at = (day, s) => { const [h, m] = s.split(':').map(Number); const d = new Date(day); d.setHours(h, m, 0, 0); return d.getTime(); };
+const parseLocal = s => { const [d, t] = s.split('T'); const [y, mo, da] = d.split('-').map(Number); const [h, mi] = t.split(':').map(Number); return new Date(y, mo - 1, da, h, mi).getTime(); };
+function rainWord(mm){ if (mm < 0.1) return 'dry'; if (mm < 0.5) return 'drizzle'; if (mm < 2) return 'light rain'; if (mm < 5) return 'rain'; if (mm < 10) return 'heavy rain'; return 'downpour'; }
+function windWord(k){ if (k < 12) return 'light wind'; if (k < 20) return 'breezy'; if (k < 29) return 'fresh wind'; if (k < 39) return 'strong wind'; if (k < 50) return 'very strong wind'; return 'gale'; }
+const barH = mm => mm < 0.1 ? 0 : Math.max(10, Math.min(100, (Math.log10(mm) + 1.2) / 2.2 * 100));
+// ---------- data ----------
+let model = null, radar = {}, lastOk = 0;
+async function getModel(){
+  const names = Object.keys(P);
+  const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + names.map(n => P[n].lat).join(',') + '&longitude=' + names.map(n => P[n].lon).join(',') +
+    '&minutely_15=precipitation,temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,wind_direction_10m&models=knmi_seamless&past_days=1&forecast_days=3&timezone=Europe%2FAmsterdam';
+  const r = await fetch(u); if (!r.ok) throw new Error('forecast ' + r.status);
+  const j = await r.json(); const out = {};
+  names.forEach((n, i) => { const m = j[i].minutely_15; const idx = new Map(); m.time.forEach((s, k) => idx.set(parseLocal(s), k)); out[n] = {m, idx, end: parseLocal(m.time[m.time.length - 1])}; });
+  return out;
+}
+async function getRadar(n){
+  const r = await fetch('https://gpsgadget.buienradar.nl/data/raintext?lat=' + P[n].lat + '&lon=' + P[n].lon);
+  if (!r.ok) throw new Error('radar ' + r.status);
+  const txt = await r.text(); const map = new Map(); const now = Date.now(); let lastT = null;
+  txt.trim().split(/\r?\n/).forEach(line => {
+    const [v, t] = line.split('|'); if (!t) return;
+    const [h, m] = t.trim().split(':').map(Number); const d = new Date(now); d.setHours(h, m, 0, 0); let ts = d.getTime();
+    if (lastT === null && ts < now - 3 * 3600e3) ts += 864e5; // list starts just after midnight
+    if (lastT !== null && ts < lastT) ts += 864e5;
+    lastT = ts; const val = Number(v);
+    map.set(fl5(ts), val > 0 ? Math.pow(10, (val - 109) / 32) : 0);
+  });
+  return map;
+}
+// mm/h at time t for a point. Model precipitation is the 15 min ending at the stamp.
+function rainAt(n, t){
+  const rd = radar[n]; const k = fl5(t);
+  if (rd && rd.has(k)) return {mm: rd.get(k), src: 'r'};
+  const mdl = model && model[n]; if (!mdl) return {mm: 0, src: 'x'};
+  const key = Math.ceil((t + 1) / M15) * M15; const i = mdl.idx.get(key);
+  return i == null ? {mm: 0, src: 'x'} : {mm: mdl.m.precipitation[i] * 4, src: 'm'};
+}
+function wx(n, t){
+  const mdl = model[n]; const i = mdl.idx.get(Math.round(t / M15) * M15); if (i == null) return null;
+  const m = mdl.m; return {t: m.temperature_2m[i], app: m.apparent_temperature[i], ws: m.wind_speed_10m[i], gust: m.wind_gusts_10m[i], dir: m.wind_direction_10m[i]};
+}
+// Headwind component (km/h, + = against you) averaged over the route.
+function headwind(route, back, ws, dir){
+  const seg = ROUTE[route].seg; let s = 0, L = 0;
+  seg.forEach((len, i) => { const h = i * 22.5 + (back ? 180 : 0); s += len * ws * Math.cos((dir - h) * Math.PI / 180); L += len; });
+  return s / L;
+}
+// Wind chill with your riding speed (~15 km/h) added to the wind against you.
+function feelsOnBike(T, hw){
+  const V = Math.max(5, 15 + hw);
+  if (T > 10) return T;
+  return 13.12 + 0.6215 * T - 11.37 * Math.pow(V, 0.16) + 0.3965 * T * Math.pow(V, 0.16);
+}
+// ---------- trips ----------
+function upcoming(){
+  const now = Date.now(); const horizon = Math.min(...Object.values(model).map(x => x.end)); const list = [];
+  for (let dd = 0; dd < 4; dd++){
+    const day = new Date(); day.setDate(day.getDate() + dd);
+    PLAN.forEach(p => {
+      if (!p.days.includes(day.getDay())) return;
+      const s = at(day, p.start), e = at(day, p.end), ride = ROUTE[p.route].min * 60000;
+      const t = p.kind === 'commute'
+        ? {p, s, e, go: [s, e], back: null}
+        : {p, s, e, go: [s - ride - 5 * 60000, s - 5 * 60000], back: [e + 5 * 60000, e + 5 * 60000 + ride]};
+      const last = t.back ? t.back[1] : e;
+      if (last > now && t.go[0] < horizon) list.push(t);
+    });
+  }
+  return list.sort((a, b) => a.s - b.s).slice(0, SHOW);
+}
+function rainOver(points, a, b){
+  let max = 0, first = null, last = null, srcR = false;
+  for (let t = fl5(a); t < b; t += M5){
+    const mm = Math.max(...points.map(n => rainAt(n, t).mm)); if (rainAt(points[0], t).src === 'r') srcR = true;
+    if (mm >= 0.1){ if (first === null) first = t; last = t + M5; }
+    max = Math.max(max, mm);
+  }
+  return {max, first, last, srcR};
+}
+function wetRoad(t0){
+  let sum = 0, recent = 0;
+  for (let t = t0 - 3 * 3600e3; t < t0; t += M5){ const mm = rainAt('home', t).mm; sum += mm / 12; if (t > t0 - 3600e3) recent = Math.max(recent, mm); }
+  return {wet: sum >= 0.3 || recent >= 0.1, mm: sum};
+}
+function rideInfo(route, back, a, b, from, to){
+  const pts = [from, to]; const rain = rainOver(pts, a, b); const w = wx(from, (a + b) / 2) || wx(to, (a + b) / 2);
+  const hw = headwind(route, back, w.ws, w.dir); const feel = feelsOnBike(w.t, hw);
+  return {rain, w, hw, feel, a, b};
+}
+function windPhrase(r){
+  const dirW = r.hw > 6 ? 'headwind' : r.hw < -6 ? 'tailwind' : 'side wind';
+  return {txt: windWord(r.w.ws) + ', ' + dirW, strong: r.w.ws >= 29 || r.w.gust >= 50};
+}
+function rainPhrase(r){
+  if (r.rain.max < 0.1) return {txt: 'dry', cls: 'd'};
+  const span = r.rain.first > r.a || r.rain.last < r.b ? ' ' + hm(r.rain.first) + '–' + hm(r.rain.last) : '';
+  return {txt: rainWord(r.rain.max) + span, cls: 'w'};
+}
+// Best departure inside a commute window: longest dry stretch that fits the ride.
+function bestDepartures(t){
+  const ride = ROUTE[t.p.route].min * 60000; const ok = [];
+  for (let d = t.go[0]; d + ride <= t.go[1]; d += M5){ ok.push({d, dry: rainOver(['home', 'station'], d, d + ride).max < 0.1}); }
+  const runs = []; let cur = null;
+  ok.forEach(o => { if (o.dry){ if (!cur){ cur = {a: o.d, b: o.d}; runs.push(cur); } else cur.b = o.d; } else cur = null; });
+  return {all: ok.every(o => o.dry), none: !ok.some(o => o.dry), runs};
+}
+function renderTrip(t){
+  const now = Date.now(); const comm = t.p.kind === 'commute';
+  const from = 'home', to = comm ? 'station' : 'gym';
+  const go = rideInfo(t.p.route, false, t.go[0], t.go[1], from, to);
+  const back = t.back ? rideInfo(t.p.route, true, t.back[0], t.back[1], to, from) : null;
+  const road = wetRoad(t.go[0]);
+  const w0 = wx(from, t.go[0]);
+  const icy = road.wet && w0 && w0.t <= 1;
+  const v = [];
+  v.push(road.wet ? '<span class="w">Road wet</span>' : '<span class="d">Road dry</span>');
+  if (icy) v.push('<span class="r">risk of slippery patches</span>');
+  let best = null;
+  if (comm){
+    best = bestDepartures(t); const rp = rainPhrase(go);
+    if (best.all) v.push('<span class="d">dry ride</span> any time ' + t.p.start + '–' + t.p.end);
+    else if (best.none) v.push('<span class="w">' + esc(rp.txt) + '</span> the whole window');
+    else { const r0 = best.runs.sort((a, b) => (b.b - b.a) - (a.b - a.a))[0]; v.push('<span class="w">' + esc(rp.txt) + '</span>, dry if you leave ' + (r0.a === r0.b ? 'at ' + hm(r0.a) : hm(r0.a) + '–' + hm(r0.b))); }
+  } else {
+    const rp = rainPhrase(go); v.push('ride there <span class="' + rp.cls + '">' + esc(rp.txt) + '</span>');
+  }
+  const wp = windPhrase(go); v.push('<span class="x">' + esc(wp.txt) + ' ' + Math.round(go.w.ws) + ' km/h</span>' + (go.w.gust >= 40 ? ', gusts ' + Math.round(go.w.gust) : ''));
+  if (!comm){
+    const during = rainOver([to], t.s, t.e);
+    if (during.max >= 0.1) v.push(rainWord(during.max) + ' during training');
+    const rb = rainPhrase(back);
+    const clearing = during.max >= 0.1 && back.rain.max < 0.1;
+    v.push((clearing ? '<span class="d">clears</span>, ' : '') + 'ride home <span class="' + rb.cls + '">' + esc(rb.txt) + '</span>' + (Math.abs(back.hw) > 6 ? ', ' + (back.hw > 0 ? 'headwind' : 'tailwind') : ''));
+    v.push('feels <b>' + Math.round(back.feel) + '°C</b> on the bike home');
+  } else v.push('feels <b>' + Math.round(go.feel) + '°C</b> on the bike');
+  // strip
+  const sA = fl5(t.go[0] - 60 * 60000), sB = (t.back ? t.back[1] : t.go[1]) + 30 * 60000;
+  const phase = x => x < t.go[0] ? 'before' : x < t.go[1] ? 'ride' : (t.back && x < t.back[0]) ? 'in' : (t.back && x < t.back[1]) ? 'ride' : 'after';
+  let bars = '', ph = [], cur = null, nowPos = null; let n = 0;
+  for (let x = sA; x < sB; x += M5, n++){
+    const a = rainAt(from, x), b = rainAt(to, x); const mm = Math.max(a.mm, b.mm); const src = a.src;
+    bars += mm < 0.1 ? '<i class="dry"></i>' : '<i class="' + (src === 'r' ? '' : 'm') + (x + M5 < now ? ' past' : '') + '" style="height:' + barH(mm).toFixed(0) + '%"></i>';
+    const p = phase(x); if (!cur || cur.p !== p){ cur = {p, n: 0}; ph.push(cur); } cur.n++;
+    if (now >= x && now < x + M5) nowPos = n;
+  }
+  const total = n;
+  const nowLine = nowPos !== null ? '<span class="nowline" style="left:' + (nowPos / total * 100).toFixed(1) + '%"></span>' : '';
+  const ticks = [sA, (sA + sB) / 2, sB - M5].map(x => '<span>' + hm(fl5(x)) + '</span>').join('');
+  const cell = (cls, title, when, rd, extra) => '<div class="cell ' + cls + '"><h3>' + title + ' <span class="t">' + when + '</span></h3>' + rd + (extra || '') + '</div>';
+  const rideCell = (title, r) => { const rp = rainPhrase(r); const wp2 = windPhrase(r);
+    return cell('ride', title, hm(r.a) + '–' + hm(r.b), '<p class="n">' + Math.round(r.feel) + '°C</p><p>feels on the bike (air ' + Math.round(r.w.t) + '°)</p><p>' + esc(rp.txt) + '</p><p>' + esc(wp2.txt) + ' ' + Math.round(r.w.ws) + ', gusts ' + Math.round(r.w.gust) + ' km/h</p>'); };
+  let cells = cell('', 'Before', 'last 3 h', '<p class="n">' + (road.wet ? 'Wet' : 'Dry') + '</p><p>' + road.mm.toFixed(1) + ' mm fell on your street' + (icy ? ', near freezing' : '') + '</p>');
+  if (comm){
+    cells += rideCell('Ride window', go);
+    if (best && !best.all && !best.none) cells += cell('', 'Dry departures', '', '<p>' + best.runs.map(r => r.a === r.b ? hm(r.a) : hm(r.a) + '–' + hm(r.b)).join(', ') + '</p>');
+  } else {
+    const during = rainOver([to], t.s, t.e); const wi = wx(to, (t.s + t.e) / 2);
+    cells += rideCell('Ride there', go);
+    cells += cell('', 'Training', t.p.start + '–' + t.p.end, '<p class="n">' + (during.max < 0.1 ? 'Dry' : esc(rainWord(during.max))) + '</p><p>' + (during.max < 0.1 ? 'no rain outside' : 'outside ' + hm(during.first) + '–' + hm(during.last)) + '</p><p>' + esc(windWord(wi.ws)) + ' ' + Math.round(wi.ws) + ' km/h</p>');
+    cells += rideCell('Ride home', back);
+  }
+  const k = []; const rides = back ? [go, back] : [go]; const minFeel = Math.min(...rides.map(r => r.feel));
+  if (rides.some(r => r.rain.max >= 0.1)) k.push('rain jacket'); if (minFeel <= 4) k.push(minFeel <= -2 ? 'warm gloves and hat' : 'gloves');
+  if (rides.some(r => r.w.gust >= 50)) k.push('careful with gusts on open stretches'); if (rides.some(r => r.rain.max >= 2)) k.push('rain trousers');
+  const hrs = (t.go[0] - now) / 3600e3;
+  const tag = hrs < 0 ? 'now' : hrs < 1 ? 'in ' + Math.round(hrs * 60) + ' min' : hrs < 36 ? 'in ' + Math.round(hrs) + ' h' : 'in ' + Math.round(hrs) + ' h · rough timing';
+  const src = hrs < 2 ? 'radar' : '15-min forecast';
+  return '<article class="trip panel"><div class="top"><span class="when">' + esc(dayName(t.s)) + ' · ' + esc(t.p.name) + '</span><span class="tag">' + t.p.start + '–' + t.p.end + ' · ' + tag + ' · ' + src + '</span></div>' +
+    '<p class="verdict">' + v.join(' · ') + '</p>' +
+    '<div class="strip"><div class="bars">' + bars + nowLine + '</div>' +
+    '<div class="phases">' + ph.map(x => '<span class="ph-' + x.p + '" style="flex:' + x.n + '"></span>').join('') + '</div>' +
+    '<div class="ticks">' + ticks + '</div></div>' +
+    '<div class="cells">' + cells + '</div>' +
+    (k.length ? '<p class="kit">Bring: <b>' + esc(k.join(' · ')) + '</b></p>' : '') + '</article>';
+}
+function renderNow(){
+  const now = Date.now(); const start = fl5(now); let html = ''; let wet = [];
+  for (let i = 0; i < 24; i++){ const x = start + i * M5; const r = rainAt('home', x); if (r.mm >= 0.1) wet.push(x);
+    html += r.mm < 0.1 ? '<i class="dry"></i>' : '<i class="' + (r.src === 'r' ? '' : 'm') + '" style="height:' + barH(r.mm).toFixed(0) + '%"></i>'; }
+  $('nowbars').innerHTML = html;
+  $('nowticks').innerHTML = [0, 6, 12, 18, 23].map(i => '<span>' + (i ? hm(start + i * M5) : 'now') + '</span>').join('');
+  const cur = rainAt('home', now).mm; let txt;
+  if (!wet.length) txt = 'Dry for the next 2 hours';
+  else if (cur >= 0.1){ let stop = null; for (let i = 0; i < 24; i++){ if (rainAt('home', start + i * M5).mm < 0.1){ stop = start + i * M5; break; } }
+    txt = rainWord(cur).replace(/^./, c => c.toUpperCase()) + ' now, ' + (stop ? 'stops around ' + hm(stop) : 'for at least 2 hours'); }
+  else { let mx = 0; wet.forEach(x => mx = Math.max(mx, rainAt('home', x).mm)); txt = rainWord(mx).replace(/^./, c => c.toUpperCase()) + ' from ' + hm(wet[0]); }
+  $('nowtxt').textContent = txt;
+}
+function render(){
+  if (!model) return; renderNow();
+  const list = upcoming();
+  $('trips').innerHTML = list.length ? list.map(renderTrip).join('') : '<p class="empty">No rides in the next 3 days.</p>';
+  $('upd').textContent = 'Updated ' + hm(lastOk);
+}
+async function load(){
+  $('upd').textContent = 'Updating…'; const errs = [];
+  const [m, ...rs] = await Promise.allSettled([getModel(), ...Object.keys(P).map(getRadar)]);
+  if (m.status === 'fulfilled') model = m.value; else errs.push('Forecast could not load');
+  Object.keys(P).forEach((n, i) => { if (rs[i].status === 'fulfilled') radar[n] = rs[i].value; else errs.push('Radar could not load'); });
+  if (m.status === 'fulfilled') lastOk = Date.now();
+  $('err').hidden = !errs.length; $('err').textContent = [...new Set(errs)].join(' · ') + (errs.length ? '. Showing what is available.' : '');
+  try { render(); } catch (e) { $('err').hidden = false; $('err').textContent = 'Something went wrong: ' + e.message; }
+  if (!model) $('upd').textContent = 'Offline';
+}
+$('refresh').addEventListener('click', load);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastOk > 4 * 60000) load(); });
+setInterval(() => { if (!document.hidden) load(); }, 5 * 60000);
+load();
+}
+</script>
+</body>
+</html>
