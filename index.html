@@ -537,6 +537,7 @@ function searchBox(inp, list, chipsEl, onPick){
   const pick = p => { inp.value = p.name; list.hidden = true; onPick(p); };
   chipsEl.innerHTML = PRESETS.map((p, i) => '<button type="button" data-i="' + i + '">' + esc(p.name) + '</button>').join('');
   chipsEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) pick(PRESETS[+b.dataset.i]); });
+  inp.addEventListener('focus', () => inp.select());
   inp.addEventListener('input', () => {
     clearTimeout(timer); const q = inp.value.trim(); if (q.length < 2){ list.hidden = true; return; }
     timer = setTimeout(async () => { const my = ++seq; list.hidden = false; list.innerHTML = '<button type="button" disabled>Searching…</button>';
