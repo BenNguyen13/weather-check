@@ -194,6 +194,7 @@ footer{font-size:13px;color:var(--mute);margin-top:18px}
   <h1 id="title">Home</h1>
   <div class="upd"><span id="upd">Loading…</span><button id="refresh" type="button">Refresh</button><button id="setbtn" type="button" class="icon" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
 </header>
+<div class="alert" id="offline" hidden style="margin-bottom:14px"></div>
 <div class="panel stack" id="settings" hidden style="margin-bottom:14px">
   <div class="field"><label>Wind speed in</label><div class="chips" id="swind"></div></div>
   <div class="field"><label>Look</label><div class="chips" id="stheme"></div></div>
@@ -280,10 +281,24 @@ const parseLocal = s => { const [d, t] = s.split('T'); const [y, mo, da] = d.spl
 const r2 = x => Math.round(x * 100) / 100;
 const inNL = p => p.lat > 50.6 && p.lat < 53.7 && p.lon > 3.2 && p.lon < 7.3;
 const store = {get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }};
+// Offline: the service worker answers with the last saved copy and stamps it with x-saved-at.
+let SAVED = null;
+function noteSaved(r){
+  const sv = +(r.headers.get('x-saved-at') || 0);
+  if (sv && Date.now() - sv > 10 * 60000){ SAVED = SAVED ? Math.min(SAVED, sv) : sv; showOffline(); return sv; }
+  return 0;
+}
+function showOffline(){
+  const el = $('offline'); if (!SAVED){ el.hidden = true; return; }
+  const ago = Date.now() - SAVED, h = Math.floor(ago / H), m = Math.round(ago % H / 60000);
+  el.innerHTML = '<p><b>Offline</b> · showing the forecast saved ' + esc(dayName(SAVED) + ' ' + hm(SAVED)) + ' (' + (h ? h + ' h ' : '') + m + ' min ago)</p><small>Rain, wind and temperature for the coming days still come from that forecast. Live radar needs internet.</small>';
+  el.hidden = false;
+}
 async function jget(u, tries = 2){
   const r = await fetch(u);
   if (r.status === 429 && tries > 1){ await new Promise(ok => setTimeout(ok, 1500)); return jget(u, tries - 1); }
-  if (!r.ok) throw new Error(r.status); return r.json(); }
+  if (!r.ok) throw new Error(r.status);
+  const sv = noteSaved(r); const j = await r.json(); if (sv) j._saved = sv; return j; }
 const imgSrc = u => window.__img ? window.__img(u) : u;
 function rainWord(mm){ if (mm < 0.1) return 'dry'; if (mm < 0.5) return 'drizzle'; if (mm < 2) return 'light rain'; if (mm < 5) return 'rain'; if (mm < 10) return 'heavy rain'; return 'downpour'; }
 function windWord(k){ if (k < 12) return 'light wind'; if (k < 20) return 'breezy'; if (k < 29) return 'fresh wind'; if (k < 39) return 'strong wind'; if (k < 50) return 'very strong wind'; return 'gale'; }
@@ -351,6 +366,7 @@ async function getRadar(p){
   if (!inNL(p)) return null;
   const r = await fetch('https://gpsgadget.buienradar.nl/data/raintext?lat=' + r2(p.lat) + '&lon=' + r2(p.lon));
   if (!r.ok) throw new Error('radar ' + r.status);
+  if (noteSaved(r)) return null; // old radar is no use
   const txt = await r.text(); const map = new Map(); const now = Date.now(); let lastT = null;
   txt.trim().split(/\r?\n/).forEach(line => {
     const [v, t] = line.split('|'); if (!t) return;
@@ -550,13 +566,13 @@ function renderNow(){
   $('nowtxt').textContent = txt;
 }
 async function loadRides(){
-  $('upd').textContent = 'Updating…'; const errs = [];
+  $('upd').textContent = 'Updating…'; const errs = []; SAVED = null; showOffline();
   try {
     const keys = ['home', 'station', 'gym']; const res = await loadPlaces(keys.map(k => P[k]), 7);
-    R = {}; keys.forEach((k, i) => R[k] = res.places[i]); if (res.radarFail) errs.push('Radar could not load'); lastOk = Date.now();
+    R = {}; keys.forEach((k, i) => R[k] = res.places[i]); if (res.radarFail && navigator.onLine && !SAVED) errs.push('Radar could not load'); lastOk = Date.now();
     renderNow(); renderRides();
-    $('upd').textContent = 'Updated ' + hm(lastOk);
-  } catch (e){ errs.push(e.message); $('upd').textContent = 'Offline'; }
+    $('upd').textContent = SAVED ? 'Saved ' + hm(SAVED) : 'Updated ' + hm(lastOk);
+  } catch (e){ errs.push(navigator.onLine ? e.message : 'No internet, and no saved forecast yet. Open the app once with internet to save one.'); $('upd').textContent = 'Offline'; }
   $('err').hidden = !errs.length; $('err').textContent = errs.join(' · ');
   loadMap(); loadHomeForecast();
 }
@@ -640,7 +656,8 @@ async function loadFrames(){
   swap(); showFrame();
 }
 async function loadMap(){
-  if (!initMap()){ $('maptime').textContent = 'Map could not load'; return; }
+  if (!initMap()){ $('maptime').textContent = navigator.onLine ? 'Map could not load' : 'Offline · map needs internet'; return; }
+  if (!navigator.onLine){ $('maptime').textContent = 'Offline · live radar needs internet'; return; }
   let latest = null;
   for (let n = 0; n < 2 && !latest; n++){
     try { const x = await (await fetch('https://geoservices.knmi.nl/adagucserver?dataset=RADAR&service=WMS&request=GetCapabilities')).text();
@@ -772,8 +789,15 @@ function hourCols(h, a, b){
 }
 // p: place, j: forecast, rad: radar Map or null, aq: air quality or null, opts: {fav}
 function forecastHTML(title, j, rad, aq, opts){
+  if (aq && aq._saved) aq = null; // old air quality is not worth showing
   opts = opts || {};
-  const c = j.current, h = j.hourly, d = j.daily;
+  let c = j.current; const h = j.hourly, d = j.daily;
+  if (j._saved){
+    const nowS = new Date().toLocaleString('sv-SE', {timeZone: j.timezone || 'Europe/Amsterdam'}).replace(' ', 'T').slice(0, 13);
+    const k = h.time.findIndex(x => x.slice(0, 13) === nowS);
+    if (k >= 0) c = {time: h.time[k], temperature_2m: h.temperature_2m[k], apparent_temperature: h.apparent_temperature[k], precipitation: h.precipitation[k], weather_code: h.weather_code[k], wind_speed_10m: h.wind_speed_10m[k], wind_gusts_10m: h.wind_gusts_10m[k], wind_direction_10m: h.wind_direction_10m[k], visibility: null};
+    title += ' · saved forecast';
+  }
   const today = c.time.slice(0, 10);
   let i0 = h.time.findIndex(s => s >= c.time.slice(0, 13)); if (i0 < 0) i0 = 0;
   const endToday = h.time.findIndex(s => s.slice(0, 10) > today);
@@ -853,11 +877,11 @@ function drawForecast(){
   });
 }
 async function loadForecast(){
-  const p = FP; $('fq').value = p.name; if (!CACHE.fc || !sameP(CACHE.fc.p, p)) $('fout').innerHTML = '<p class="empty">Loading ' + esc(p.name) + '…</p>'; $('upd').textContent = 'Updating…';
+  SAVED = null; showOffline(); const p = FP; $('fq').value = p.name; if (!CACHE.fc || !sameP(CACHE.fc.p, p)) $('fout').innerHTML = '<p class="empty">Loading ' + esc(p.name) + '…</p>'; $('upd').textContent = 'Updating…';
   try {
     const [j, rad, aq] = await Promise.all([jget(fcURL(p)), getRadar(p).catch(() => null), jget(aqURL(p)).catch(() => null)]);
-    CACHE.fc = {p, j, rad, aq}; drawForecast(); $('upd').textContent = 'Updated ' + hm(Date.now());
-  } catch (e){ $('fout').innerHTML = '<p class="err">Could not load the forecast for ' + esc(p.name) + '. Check your connection and press Refresh.</p>'; $('upd').textContent = 'Offline'; }
+    CACHE.fc = {p, j, rad, aq}; drawForecast(); $('upd').textContent = j._saved ? 'Saved ' + hm(j._saved) : 'Updated ' + hm(Date.now());
+  } catch (e){ $('fout').innerHTML = '<p class="err">' + (navigator.onLine ? 'Could not load the forecast for ' + esc(p.name) + '. Press Refresh to try again.' : 'No internet, and no saved forecast for ' + esc(p.name) + '. Places you looked at before are saved.') + '</p>'; $('upd').textContent = 'Offline'; }
 }
 // ================= Settings =================
 function drawSettings(){
@@ -927,6 +951,15 @@ let lastAuto = Date.now();
 const auto = () => { if (!document.hidden && Date.now() - lastAuto > 4 * 60000 && cur !== 'trip'){ lastAuto = Date.now(); VIEWS[cur][1](); } };
 document.addEventListener('visibilitychange', auto); setInterval(auto, 60000);
 route();
+addEventListener('online', () => { if (cur) VIEWS[cur][1](); });
+addEventListener('offline', () => { $('upd').textContent = 'Offline'; });
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+  // first visit: once the worker takes over, load again so the forecast gets saved for offline use
+  if (!navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (cur && navigator.onLine) VIEWS[cur][1](); }, {once: true});
+  navigator.serviceWorker.register('sw.js').then(async reg => {
+    try { if ('periodicSync' in reg){ const st = await navigator.permissions.query({name: 'periodic-background-sync'}); if (st.state === 'granted') await reg.periodicSync.register('refresh-forecast', {minInterval: 4 * H}); } } catch (e){}
+  }).catch(() => {});
+}
 }
 </script>
 </body>
