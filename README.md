@@ -1,4 +1,4 @@
-# Ride weather
+# My Weather
 
 Live rain, wind and temperature for my bike rides: the morning ride to Den Haag Centraal and badminton on Tuesday and Thursday evenings.
 

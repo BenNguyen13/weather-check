@@ -1,6 +1,6 @@
 {
-  "name": "Ride weather",
-  "short_name": "Ride weather",
+  "name": "My Weather",
+  "short_name": "My Weather",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
